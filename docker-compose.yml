@@ -1,0 +1,26 @@
+name: vetsoft
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vetsoft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vetsoft
+      POSTGRES_USER: vetsoft
+      POSTGRES_PASSWORD: vetsoft_dev_password
+      TZ: America/Mexico_City
+      PGTZ: America/Mexico_City
+    ports:
+      - "55433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetsoft -d vetsoft"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+    name: vetsoft_postgres_data

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#001952" />
+    <title>Sin conexión | VetSoft</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --marino: #001952;
+        --rojo: #e31837;
+        --cielo: #e6f0fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: linear-gradient(180deg, #f2f7fd 0%, #ffffff 70%);
+        color: var(--marino);
+        font-family:
+          "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        padding: 40px 28px;
+        text-align: center;
+        background: #ffffff;
+        border: 1px solid rgba(0, 25, 82, 0.08);
+        border-radius: 32px;
+        box-shadow: 0 24px 60px -32px rgba(0, 25, 82, 0.4);
+      }
+      .mark {
+        width: 84px;
+        height: 84px;
+        margin: 0 auto;
+        display: grid;
+        place-items: center;
+        border-radius: 24px;
+        background: var(--marino);
+      }
+      h1 {
+        margin: 24px 0 8px;
+        font-size: 28px;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0;
+        color: rgba(0, 25, 82, 0.6);
+        font-size: 15px;
+        line-height: 1.6;
+        font-weight: 600;
+      }
+      a {
+        display: inline-flex;
+        margin-top: 28px;
+        padding: 14px 28px;
+        border-radius: 999px;
+        background: var(--rojo);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      span {
+        display: block;
+        margin-top: 18px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: var(--cielo);
+        color: rgba(0, 25, 82, 0.65);
+        font-size: 12px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark">
+        <svg width="44" height="44" viewBox="0 0 512 512" aria-hidden="true">
+          <g fill="#ffffff">
+            <ellipse cx="256" cy="322" rx="86" ry="70" />
+            <ellipse cx="158" cy="232" rx="40" ry="52" transform="rotate(-22 158 232)" />
+            <ellipse cx="224" cy="180" rx="38" ry="50" />
+            <ellipse cx="292" cy="180" rx="38" ry="50" />
+            <ellipse cx="358" cy="232" rx="40" ry="52" transform="rotate(22 358 232)" />
+          </g>
+        </svg>
+      </div>
+      <h1>Sin conexión</h1>
+      <p>
+        Parece que no hay internet. Puedes seguir viendo la app, pero la agenda y
+        la tienda se actualizarán cuando vuelvas a conectarte.
+      </p>
+      <a href="/">Reintentar</a>
+      <span>VetSoft · Estética canina &amp; Pet Shop</span>
+    </main>
+  </body>
+</html>

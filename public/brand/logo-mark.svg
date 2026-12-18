@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="VetSoft">
+  <rect width="512" height="512" rx="112" fill="#001952"/>
+  <g fill="#FFFFFF">
+    <ellipse cx="256" cy="322" rx="86" ry="70"/>
+    <ellipse cx="158" cy="232" rx="40" ry="52" transform="rotate(-22 158 232)"/>
+    <ellipse cx="224" cy="180" rx="38" ry="50"/>
+    <ellipse cx="292" cy="180" rx="38" ry="50"/>
+    <ellipse cx="358" cy="232" rx="40" ry="52" transform="rotate(22 358 232)"/>
+  </g>
+</svg>

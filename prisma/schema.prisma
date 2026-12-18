@@ -1,0 +1,994 @@
+// ============================================================================
+// VetSoft — Esquema de base de datos (PostgreSQL)
+// Fase 1: identidad, agenda, clientes/mascotas, catálogo, POS y caja.
+//
+// Convenciones:
+// - Dinero: Decimal(10, 2) en MXN.
+// - Fechas/horas: Timestamptz(3); la app opera en America/Mexico_City.
+// - IDs públicos: cuid(); IDs de catálogo simples: autoincrement.
+// - Borrado lógico (campo `activo`) en catálogos y usuarios.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Configuración e identidad del negocio (registro singleton, id = 1)
+// ---------------------------------------------------------------------------
+model ConfiguracionNegocio {
+  id              Int     @id @default(1)
+  // Identidad / marca blanca
+  nombreComercial String  @db.VarChar(120)
+  eslogan         String? @db.VarChar(160)
+  descripcion     String? @db.Text
+  razonSocial     String? @db.VarChar(180)
+  rfc             String? @db.VarChar(13)
+  regimenFiscal   String? @db.VarChar(120)
+  logoUrl         String? @db.VarChar(500)
+  faviconUrl      String? @db.VarChar(500)
+
+  // Contacto y datos fiscales para tickets
+  telefono            String? @db.VarChar(30)
+  telefonoWhatsapp    String  @db.VarChar(30) // Formato E.164, ej. +5215512345678
+  email               String? @db.VarChar(160)
+  // Contacto de soporte (respaldo: WhatsApp/correo del negocio)
+  soporteNombre       String? @db.VarChar(120)
+  soporteWhatsapp     String? @db.VarChar(30)
+  soporteEmail        String? @db.VarChar(160)
+  soporteHorario      String? @db.VarChar(160)
+  sitioWeb            String? @db.VarChar(200)
+  direccion           String? @db.VarChar(250)
+  colonia             String? @db.VarChar(120)
+  ciudad              String? @db.VarChar(120)
+  estado              String? @db.VarChar(120)
+  codigoPostal        String? @db.VarChar(10)
+  pais                String  @default("México") @db.VarChar(80)
+  moneda              String  @default("MXN") @db.VarChar(3)
+  zonaHoraria         String  @default("America/Mexico_City") @db.VarChar(64)
+  leyendaTicket       String? @db.Text
+  politicaCancelacion String? @db.Text
+  redesSociales       Json? // { facebook, instagram, tiktok, ... }
+
+  // Operación de la agenda
+  capacidadSimultanea       Int @default(2) // Estaciones/mesas de grooming
+  duracionBloqueMinutos     Int @default(30) // Tamaño de bloque del calendario
+  anticipacionMinimaMinutos Int @default(60) // Anticipación mínima para agendar
+  diasMaximosReserva        Int @default(60) // Ventana máxima de reserva
+
+  // Reglas de notificaciones push / WhatsApp
+  pushActivo                 Boolean @default(true)
+  horasRecordatorioPush      Int[]   @default([24, 2]) // Horas antes de la cita
+  whatsappRecordatorioActivo Boolean @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  horarios     HorarioAtencion[]
+  diasCerrados DiaCerrado[]
+  banners      BannerHome[]
+}
+
+// ---------------------------------------------------------------------------
+// Credenciales de integraciones (singleton id = 1)
+// Los secretos se guardan cifrados con AES-256-GCM derivado de AUTH_SECRET.
+// ---------------------------------------------------------------------------
+model ConfiguracionIntegraciones {
+  id                            Int      @id @default(1)
+  apicepApiKeyCifrada           String?  @db.Text
+  apicepBaseUrl                 String?  @db.VarChar(200)
+  vapidPublicKey                String?  @db.VarChar(300)
+  vapidPrivateKeyCifrada        String?  @db.Text
+  vapidSubject                  String?  @db.VarChar(200)
+  firebaseProjectId             String?  @db.VarChar(120)
+  firebaseApiKey                String?  @db.VarChar(300)
+  firebaseSenderId              String?  @db.VarChar(80)
+  firebaseServiceAccountCifrada String?  @db.Text
+  firebaseServiceAccountEmail   String?  @db.VarChar(220)
+  googleServicesJsonCifrada     String?  @db.Text
+  googleServicesProjectId       String?  @db.VarChar(120)
+  googleServicesPackage         String?  @db.VarChar(160)
+  // Cloudflare R2 (S3 compatible) para imágenes y comprobantes
+  r2Activo                      Boolean  @default(false)
+  r2AccountId                   String?  @db.VarChar(80)
+  r2AccessKeyIdCifrada          String?  @db.Text
+  r2SecretAccessKeyCifrada      String?  @db.Text
+  r2Bucket                      String?  @db.VarChar(120)
+  r2PublicBaseUrl               String?  @db.VarChar(300)
+  r2Endpoint                    String?  @db.VarChar(200)
+  actualizadoPorId              String?  @db.VarChar(40)
+  createdAt                     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt                     DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model HorarioAtencion {
+  id              Int     @id @default(autoincrement())
+  configuracionId Int     @default(1)
+  diaSemana       Int // 0 = domingo, 1 = lunes ... 6 = sábado
+  abre            String  @default("09:00") @db.VarChar(5)
+  cierra          String  @default("19:00") @db.VarChar(5)
+  cerrado         Boolean @default(false)
+
+  configuracion ConfiguracionNegocio @relation(fields: [configuracionId], references: [id], onDelete: Cascade)
+
+  @@unique([configuracionId, diaSemana])
+}
+
+model DiaCerrado {
+  id              Int      @id @default(autoincrement())
+  configuracionId Int      @default(1)
+  fecha           DateTime @db.Date
+  motivo          String?  @db.VarChar(200)
+
+  configuracion ConfiguracionNegocio @relation(fields: [configuracionId], references: [id], onDelete: Cascade)
+
+  @@unique([configuracionId, fecha])
+}
+
+model BannerHome {
+  id              Int       @id @default(autoincrement())
+  configuracionId Int       @default(1)
+  titulo          String    @db.VarChar(120)
+  subtitulo       String?   @db.VarChar(200)
+  imagenUrl       String    @db.VarChar(500)
+  enlace          String?   @db.VarChar(300)
+  textoBoton      String?   @db.VarChar(60)
+  orden           Int       @default(0)
+  activo          Boolean   @default(true)
+  vigenciaDesde   DateTime? @db.Date
+  vigenciaHasta   DateTime? @db.Date
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  configuracion ConfiguracionNegocio @relation(fields: [configuracionId], references: [id], onDelete: Cascade)
+
+  @@index([configuracionId, activo, orden])
+}
+
+// ---------------------------------------------------------------------------
+// Usuarios internos (ADMIN / GROOMER / CASHIER)
+// ---------------------------------------------------------------------------
+enum RolUsuario {
+  ADMIN
+  GROOMER
+  CASHIER
+}
+
+model Usuario {
+  id                 String     @id @default(cuid())
+  nombre             String     @db.VarChar(120)
+  email              String     @unique @db.VarChar(160)
+  telefono           String?    @db.VarChar(30)
+  passwordHash       String     @db.VarChar(255)
+  pinHash            String?    @db.VarChar(255) // PIN rápido para POS
+  rol                RolUsuario @default(CASHIER)
+  avatarUrl          String?    @db.VarChar(500)
+  comisionPorcentaje Decimal    @default(0) @db.Decimal(5, 2)
+  activo             Boolean    @default(true)
+  ultimoAcceso       DateTime?  @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @db.Timestamptz(3)
+
+  citasComoGroomer      Cita[]                 @relation("GroomerCitas")
+  horariosGroomer       HorarioGroomer[]       @relation("HorariosGroomer")
+  bloqueosAgenda        BloqueoAgenda[]        @relation("BloqueosGroomer")
+  bloqueosCreados       BloqueoAgenda[]        @relation("BloqueosCreados")
+  citasMaximasDia       Int                    @default(0) // 0 = sin límite
+  ventas                Venta[]
+  cortesCaja            CorteCaja[]
+  pushSubscriptions     PushSubscription[]
+  dispositivosPush      DispositivoPush[]
+  movimientosInventario MovimientoInventario[]
+  verificacionesValidadas VerificacionTelefono[] @relation("VerificacionesValidadas")
+  reservasTemporales    ReservaTemporal[]     @relation("ReservasGroomer")
+  auditoria             AuditLog[]
+  notasCredito          NotaCredito[]
+  ordenesCompra         OrdenCompra[]
+
+  @@index([rol, activo])
+}
+
+model HorarioGroomer {
+  id        Int     @id @default(autoincrement())
+  groomerId String
+  diaSemana Int // 0 = domingo ... 6 = sábado
+  abre      String  @default("09:00") @db.VarChar(5)
+  cierra    String  @default("19:00") @db.VarChar(5)
+  cerrado   Boolean @default(false)
+  comidaInicio String? @db.VarChar(5)
+  comidaFin    String? @db.VarChar(5)
+
+  groomer Usuario @relation("HorariosGroomer", fields: [groomerId], references: [id], onDelete: Cascade)
+
+  @@unique([groomerId, diaSemana])
+  @@index([groomerId])
+}
+
+// ---------------------------------------------------------------------------
+// Bloqueos de agenda: vacaciones, incapacidad, días festivos u otros.
+// groomerId = null significa que aplica a todo el negocio.
+// ---------------------------------------------------------------------------
+enum TipoBloqueoAgenda {
+  VACACIONES
+  INCAPACIDAD
+  FESTIVO
+  OTRO
+}
+
+model BloqueoAgenda {
+  id           String            @id @default(cuid())
+  groomerId    String? // null = negocio completo
+  tipo         TipoBloqueoAgenda @default(OTRO)
+  fechaInicio  DateTime          @db.Date
+  fechaFin     DateTime          @db.Date
+  todoElDia    Boolean           @default(true)
+  horaInicio   String?           @db.VarChar(5)
+  horaFin      String?           @db.VarChar(5)
+  motivo       String?           @db.VarChar(200)
+  creadoPorId  String?
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+
+  groomer  Usuario? @relation("BloqueosGroomer", fields: [groomerId], references: [id], onDelete: Cascade)
+  creadoPor Usuario? @relation("BloqueosCreados", fields: [creadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([groomerId, fechaInicio, fechaFin])
+  @@index([fechaInicio, fechaFin])
+}
+
+// ---------------------------------------------------------------------------
+// Clientes y mascotas
+// ---------------------------------------------------------------------------
+model Cliente {
+  id                String    @id @default(cuid())
+  nombre            String    @db.VarChar(120)
+  apellidos         String?   @db.VarChar(120)
+  telefonoWhatsapp  String    @unique @db.VarChar(30) // Identificador sin fricción
+  email             String?   @db.VarChar(160)
+  fechaNacimiento   DateTime? @db.Date
+  aceptaPromociones Boolean   @default(false)
+  comoNosConocio    String?   @db.VarChar(120)
+  notas             String?   @db.Text
+  activo            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+
+  mascotas          Mascota[]
+  citas             Cita[]
+  ventas            Venta[]
+  pushSubscriptions PushSubscription[]
+
+  @@index([nombre])
+}
+
+enum Especie {
+  PERRO
+  GATO
+  OTRO
+}
+
+enum TamanoMascota {
+  CHICO
+  MEDIANO
+  GRANDE
+  GIGANTE
+}
+
+enum SexoMascota {
+  MACHO
+  HEMBRA
+}
+
+model Mascota {
+  id                 String        @id @default(cuid())
+  clienteId          String
+  nombre             String        @db.VarChar(120)
+  especie            Especie       @default(PERRO)
+  raza               String?       @db.VarChar(120)
+  tamano             TamanoMascota @default(MEDIANO)
+  sexo               SexoMascota?
+  fechaNacimiento    DateTime?     @db.Date
+  pesoKg             Decimal?      @db.Decimal(5, 2)
+  color              String?       @db.VarChar(80)
+  fotoUrl            String?       @db.VarChar(500)
+  alergias           String?       @db.Text
+  condicionesMedicas String?       @db.Text
+  agresivo           Boolean       @default(false)
+  notasGrooming      String?       @db.Text
+  activo             Boolean       @default(true)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  citas   Cita[]
+
+  @@index([clienteId])
+  @@index([nombre])
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de servicios de grooming
+// ---------------------------------------------------------------------------
+enum CategoriaServicio {
+  GROOMING
+  ESTETICA
+  EXTRA
+  PAQUETE
+  OTRO
+}
+
+model Servicio {
+  id              String            @id @default(cuid())
+  nombre          String            @db.VarChar(120)
+  slug            String            @unique @db.VarChar(140)
+  descripcion     String?           @db.Text
+  categoria       CategoriaServicio @default(GROOMING)
+  precioBase      Decimal           @default(0) @db.Decimal(10, 2)
+  duracionMinutos Int               @default(60) // Duración base si no hay precio por tamaño
+  especies        Especie[]         @default([PERRO])
+  requiereCita    Boolean           @default(true)
+  imagenUrl       String?           @db.VarChar(500)
+  orden           Int               @default(0)
+  activo          Boolean           @default(true)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+
+  precios       ServicioPrecioTamano[]
+  citas         CitaServicio[]
+  ventaDetalles VentaDetalle[]
+
+  @@index([categoria, activo, orden])
+}
+
+model ServicioPrecioTamano {
+  id              Int           @id @default(autoincrement())
+  servicioId      String
+  tamano          TamanoMascota
+  precio          Decimal       @db.Decimal(10, 2)
+  duracionMinutos Int
+
+  servicio Servicio @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+
+  @@unique([servicioId, tamano])
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo de productos (tienda y POS)
+// ---------------------------------------------------------------------------
+model CategoriaProducto {
+  id          Int      @id @default(autoincrement())
+  nombre      String   @db.VarChar(120)
+  slug        String   @unique @db.VarChar(140)
+  descripcion String?  @db.Text
+  imagenUrl   String?  @db.VarChar(500)
+  orden       Int      @default(0)
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  productos Producto[]
+}
+
+model Producto {
+  id                String   @id @default(cuid())
+  categoriaId       Int?
+  sku               String   @unique @db.VarChar(60)
+  codigoBarras      String?  @unique @db.VarChar(80)
+  nombre            String   @db.VarChar(160)
+  descripcion       String?  @db.Text
+  precioVenta       Decimal  @db.Decimal(10, 2)
+  precioComparativo Decimal? @db.Decimal(10, 2) // Precio tachado / oferta
+  costo             Decimal  @default(0) @db.Decimal(10, 2)
+  stock             Int      @default(0)
+  stockMinimo       Int      @default(5)
+  unidad            String   @default("pieza") @db.VarChar(30)
+  imagenUrl         String?  @db.VarChar(500)
+  esInsumo          Boolean  @default(false) // Insumo interno, no se vende en tienda
+  activo            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  categoria     CategoriaProducto?     @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  ventaDetalles VentaDetalle[]
+  movimientos   MovimientoInventario[]
+  reservasStock ReservaStock[]
+  ordenesCompra OrdenCompraDetalle[]
+
+  @@index([categoriaId, activo])
+  @@index([nombre])
+  @@index([stock, stockMinimo])
+}
+
+// ---------------------------------------------------------------------------
+// Agenda de citas
+// ---------------------------------------------------------------------------
+enum EstadoCita {
+  AGENDADA
+  EN_RECEPCION
+  EN_PROCESO
+  LISTA_ENTREGA
+  COBRADA
+  CANCELADA
+  NO_ASISTIO
+}
+
+enum OrigenCita {
+  PORTAL
+  ADMIN
+  POS
+  WHATSAPP
+}
+
+model Cita {
+  id                         String     @id @default(cuid())
+  folio                      String     @unique @db.VarChar(24)
+  clienteId                  String
+  mascotaId                  String
+  groomerId                  String?
+  fechaHoraInicio            DateTime   @db.Timestamptz(3)
+  fechaHoraFin               DateTime   @db.Timestamptz(3)
+  estado                     EstadoCita @default(AGENDADA)
+  origen                     OrigenCita @default(PORTAL)
+  notasCliente               String?    @db.Text
+  notasInternas              String?    @db.Text
+  totalEstimado              Decimal    @default(0) @db.Decimal(10, 2)
+  totalFinal                 Decimal?   @db.Decimal(10, 2)
+  // Recordatorios configurables (por defecto 24 h y 2 h antes)
+  recordatorioInicialEnviado Boolean    @default(false)
+  recordatorioFinalEnviado   Boolean    @default(false)
+  motivoCancelacion          String?    @db.VarChar(250)
+  // Check-in / check-out con firma o foto
+  recepcionEn                DateTime?  @db.Timestamptz(3)
+  recepcionFirmaUrl          String?    @db.VarChar(500)
+  recepcionFotoUrl           String?    @db.VarChar(500)
+  recepcionNombre            String?    @db.VarChar(120)
+  entregaEn                  DateTime?  @db.Timestamptz(3)
+  entregaFirmaUrl            String?    @db.VarChar(500)
+  entregaFotoUrl             String?    @db.VarChar(500)
+  entregaNombre              String?    @db.VarChar(120)
+  createdAt                  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime   @updatedAt @db.Timestamptz(3)
+
+  cliente   Cliente        @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  mascota   Mascota        @relation(fields: [mascotaId], references: [id], onDelete: Restrict)
+  groomer   Usuario?       @relation("GroomerCitas", fields: [groomerId], references: [id], onDelete: SetNull)
+  servicios CitaServicio[]
+  venta     Venta?
+  recordatorios RecordatorioCita[]
+  notasCredito NotaCredito[]
+
+  @@index([fechaHoraInicio, estado])
+  @@index([groomerId, fechaHoraInicio])
+  @@index([clienteId, fechaHoraInicio])
+  @@index([mascotaId])
+}
+
+model CitaServicio {
+  id              String  @id @default(cuid())
+  citaId          String
+  servicioId      String
+  precio          Decimal @db.Decimal(10, 2)
+  duracionMinutos Int
+  completado      Boolean @default(false)
+
+  cita     Cita     @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  servicio Servicio @relation(fields: [servicioId], references: [id], onDelete: Restrict)
+
+  @@index([citaId])
+  @@index([servicioId])
+}
+
+// ---------------------------------------------------------------------------
+// Cola de recordatorios de citas (24 h y 2 h antes).
+// ---------------------------------------------------------------------------
+enum TipoRecordatorio {
+  INICIAL
+  FINAL
+}
+
+enum EstadoRecordatorio {
+  PENDIENTE
+  ENVIADO
+  CANCELADO
+}
+
+model RecordatorioCita {
+  id             String             @id @default(cuid())
+  citaId         String
+  tipo           TipoRecordatorio
+  estado         EstadoRecordatorio @default(PENDIENTE)
+  programadoPara DateTime           @db.Timestamptz(3)
+  notificadoEn   DateTime?          @db.Timestamptz(3)
+  enviadoEn      DateTime?          @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  cita Cita @relation(fields: [citaId], references: [id], onDelete: Cascade)
+
+  @@unique([citaId, tipo])
+  @@index([estado, programadoPara])
+  @@index([citaId])
+}
+
+// ---------------------------------------------------------------------------
+// POS / ventas
+// ---------------------------------------------------------------------------
+enum EstadoVenta {
+  PAGADA
+  PENDIENTE
+  CANCELADA
+  REEMBOLSADA
+}
+
+enum TipoLineaVenta {
+  SERVICIO
+  PRODUCTO
+  EXTRA
+  PAQUETE
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  PAQUETE_PREPAGADO
+}
+
+enum CanalVenta {
+  POS
+  TIENDA
+  WHATSAPP
+}
+
+model CuentaTransferencia {
+  id        Int      @id @default(autoincrement())
+  banco     String   @db.VarChar(80)
+  titular   String   @db.VarChar(160)
+  clabe     String   @unique @db.VarChar(18)
+  alias     String?  @db.VarChar(80)
+  activo    Boolean  @default(true)
+  orden     Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  ventas Venta[]
+  solicitudesCheckout SolicitudCheckout[]
+}
+
+model Venta {
+  id                    String      @id @default(cuid())
+  folio                 String      @unique @db.VarChar(24)
+  clienteId             String?
+  citaId                String?     @unique
+  usuarioId             String
+  corteCajaId           String?
+  canal                 CanalVenta  @default(POS)
+  estado                EstadoVenta @default(PAGADA)
+  subtotal              Decimal     @default(0) @db.Decimal(10, 2)
+  descuento             Decimal     @default(0) @db.Decimal(10, 2)
+  impuesto              Decimal     @default(0) @db.Decimal(10, 2)
+  total                 Decimal     @default(0) @db.Decimal(10, 2)
+  notas                 String?     @db.Text
+  comprobanteUrl        String?     @db.VarChar(500)
+  cep                   String?     @db.VarChar(50)
+  bancoOrigen           String?     @db.VarChar(80)
+  cuentaTransferenciaId Int?
+  apicepStatus          String?     @db.VarChar(30)
+  apicepValidationId    String?     @db.VarChar(100)
+  apicepRespuesta       Json?
+  fechaVenta            DateTime    @default(now()) @db.Timestamptz(3)
+  createdAt             DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime    @updatedAt @db.Timestamptz(3)
+
+  cliente             Cliente?             @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  cita                Cita?                @relation(fields: [citaId], references: [id], onDelete: SetNull)
+  usuario             Usuario              @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  corteCaja           CorteCaja?           @relation(fields: [corteCajaId], references: [id], onDelete: SetNull)
+  cuentaTransferencia CuentaTransferencia? @relation(fields: [cuentaTransferenciaId], references: [id], onDelete: SetNull)
+  detalles            VentaDetalle[]
+  pagos               PagoVenta[]
+  verificacion        VerificacionTelefono?
+  solicitudCheckout   SolicitudCheckout?
+  notasCredito        NotaCredito[]
+
+  @@index([fechaVenta])
+  @@index([usuarioId, fechaVenta])
+  @@index([corteCajaId])
+  @@index([clienteId])
+  @@index([canal, fechaVenta])
+}
+
+model VentaDetalle {
+  id             String         @id @default(cuid())
+  ventaId        String
+  tipo           TipoLineaVenta
+  servicioId     String?
+  productoId     String?
+  descripcion    String         @db.VarChar(200)
+  cantidad       Int            @default(1)
+  precioUnitario Decimal        @db.Decimal(10, 2)
+  costoUnitario  Decimal        @default(0) @db.Decimal(10, 2)
+  descuento      Decimal        @default(0) @db.Decimal(10, 2)
+  subtotal       Decimal        @db.Decimal(10, 2)
+
+  venta    Venta     @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  servicio Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  producto Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+
+  @@index([ventaId])
+  @@index([productoId])
+  @@index([servicioId])
+}
+
+// ---------------------------------------------------------------------------
+// Verificación manual de teléfono por WhatsApp (OTP sin proveedor externo).
+// El equipo envía el código con un enlace wa.me y lo captura de vuelta para
+// validar el pedido antes de confirmar el pago en efectivo.
+// ---------------------------------------------------------------------------
+enum EstadoVerificacionTelefono {
+  PENDIENTE
+  ENVIADO
+  VALIDADO
+  EXPIRADO
+  CANCELADO
+}
+
+model VerificacionTelefono {
+  id             String                     @id @default(cuid())
+  ventaId        String                     @unique
+  codigo         String                     @db.VarChar(6)
+  estado         EstadoVerificacionTelefono @default(PENDIENTE)
+  intentos       Int                        @default(0)
+  expiraEn       DateTime                   @db.Timestamptz(3)
+  enviadoEn      DateTime?                  @db.Timestamptz(3)
+  validadoEn     DateTime?                  @db.Timestamptz(3)
+  validadoPorId  String?
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @db.Timestamptz(3)
+
+  venta       Venta    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  validadoPor Usuario? @relation("VerificacionesValidadas", fields: [validadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([estado, expiraEn])
+  @@index([validadoPorId])
+}
+
+// ---------------------------------------------------------------------------
+// Checkout con OTP previo a la creación definitiva de cita, venta y stock.
+// La solicitud aparta temporalmente el horario y los productos mientras el
+// equipo envía el código por WhatsApp y el cliente lo confirma en el sitio.
+// ---------------------------------------------------------------------------
+enum MetodoCheckout {
+  EFECTIVO
+  TRANSFERENCIA
+}
+
+enum EstadoSolicitudCheckout {
+  PENDIENTE
+  ENVIADA
+  CONFIRMADA
+  EXPIRADA
+  CANCELADA
+}
+
+model SolicitudCheckout {
+  id                    String                   @id @default(cuid())
+  folio                 String                   @unique @db.VarChar(24)
+  nombre                String                   @db.VarChar(120)
+  telefono              String                   @db.VarChar(30)
+  metodo                MetodoCheckout
+  bancoOrigen           String?                  @db.VarChar(80)
+  cuentaTransferenciaId Int?
+  cep                   String?                  @db.VarChar(50)
+  notas                 String?                  @db.Text
+  resumen               String                   @db.Text
+  subtotal              Decimal                  @default(0) @db.Decimal(10, 2)
+  total                 Decimal                  @default(0) @db.Decimal(10, 2)
+  datos                 Json
+  comprobanteUrl        String?                  @db.VarChar(500)
+  apicepStatus          String?                  @db.VarChar(30)
+  apicepValidationId    String?                  @db.VarChar(100)
+  apicepRespuesta       Json?
+  pagoValidado          Boolean                  @default(false)
+  estado                EstadoSolicitudCheckout  @default(PENDIENTE)
+  codigo                String                   @db.VarChar(6)
+  intentos              Int                      @default(0)
+  expiraEn              DateTime                 @db.Timestamptz(3)
+  enviadoEn             DateTime?                @db.Timestamptz(3)
+  validadoEn            DateTime?                @db.Timestamptz(3)
+  ventaId               String?                  @unique
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                 @updatedAt @db.Timestamptz(3)
+
+  venta               Venta?                @relation(fields: [ventaId], references: [id], onDelete: SetNull)
+  cuentaTransferencia CuentaTransferencia? @relation(fields: [cuentaTransferenciaId], references: [id], onDelete: SetNull)
+  reservas            ReservaTemporal[]
+  reservasStock       ReservaStock[]
+
+  @@index([estado, expiraEn])
+  @@index([telefono])
+  @@index([createdAt])
+}
+
+model ReservaTemporal {
+  id               String   @id @default(cuid())
+  solicitudId      String
+  groomerId        String?
+  fechaHoraInicio  DateTime @db.Timestamptz(3)
+  fechaHoraFin     DateTime @db.Timestamptz(3)
+  expiraEn         DateTime @db.Timestamptz(3)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  solicitud SolicitudCheckout @relation(fields: [solicitudId], references: [id], onDelete: Cascade)
+  groomer   Usuario?          @relation("ReservasGroomer", fields: [groomerId], references: [id], onDelete: SetNull)
+
+  @@index([solicitudId])
+  @@index([expiraEn])
+  @@index([groomerId, fechaHoraInicio, fechaHoraFin])
+}
+
+model ReservaStock {
+  id          String   @id @default(cuid())
+  solicitudId String
+  productoId  String
+  cantidad    Int
+  expiraEn    DateTime @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  solicitud SolicitudCheckout @relation(fields: [solicitudId], references: [id], onDelete: Cascade)
+  producto  Producto          @relation(fields: [productoId], references: [id], onDelete: Restrict)
+
+  @@unique([solicitudId, productoId])
+  @@index([productoId])
+  @@index([expiraEn])
+}
+
+model PagoVenta {
+  id         String     @id @default(cuid())
+  ventaId    String
+  metodo     MetodoPago
+  monto      Decimal    @db.Decimal(10, 2)
+  referencia String?    @db.VarChar(120) // Autorización, últimos 4, folio de transferencia
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+
+  venta Venta @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+
+  @@index([ventaId])
+  @@index([metodo, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Reembolsos / notas de crédito sobre ventas pagadas.
+// ---------------------------------------------------------------------------
+enum TipoNotaCredito {
+  TOTAL
+  PARCIAL
+}
+
+enum EstadoNotaCredito {
+  PENDIENTE
+  APLICADA
+  CANCELADA
+}
+
+model NotaCredito {
+  id        String             @id @default(cuid())
+  ventaId   String
+  usuarioId String
+  citaId    String?
+  monto     Decimal            @db.Decimal(10, 2)
+  motivo    String             @db.VarChar(250)
+  metodo    MetodoPago         @default(EFECTIVO)
+  tipo      TipoNotaCredito    @default(TOTAL)
+  estado    EstadoNotaCredito  @default(APLICADA)
+  aplicadaEn DateTime?         @db.Timestamptz(3)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+
+  venta   Venta   @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  cita    Cita?   @relation(fields: [citaId], references: [id], onDelete: SetNull)
+
+  @@index([ventaId])
+  @@index([citaId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Proveedores y órdenes de compra para reposición de inventario.
+// ---------------------------------------------------------------------------
+model Proveedor {
+  id        String   @id @default(cuid())
+  nombre    String   @db.VarChar(160)
+  contacto  String?  @db.VarChar(160)
+  telefono  String?  @db.VarChar(30)
+  email     String?  @db.VarChar(160)
+  notas     String?  @db.Text
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  ordenes OrdenCompra[]
+
+  @@index([activo, nombre])
+}
+
+enum EstadoOrdenCompra {
+  BORRADOR
+  PEDIDA
+  RECIBIDA
+  CANCELADA
+}
+
+model OrdenCompra {
+  id             String            @id @default(cuid())
+  folio          String            @unique @db.VarChar(24)
+  proveedorId    String
+  usuarioId      String
+  estado         EstadoOrdenCompra @default(BORRADOR)
+  total          Decimal           @default(0) @db.Decimal(10, 2)
+  notas          String?           @db.Text
+  fechaPedido    DateTime          @default(now()) @db.Timestamptz(3)
+  fechaRecepcion DateTime?         @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+
+  proveedor Proveedor            @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
+  usuario   Usuario              @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  detalles  OrdenCompraDetalle[]
+
+  @@index([proveedorId, estado])
+  @@index([fechaPedido])
+}
+
+model OrdenCompraDetalle {
+  id             String  @id @default(cuid())
+  ordenId        String
+  productoId     String
+  cantidad       Int
+  costoUnitario  Decimal @db.Decimal(10, 2)
+  subtotal       Decimal @db.Decimal(10, 2)
+
+  orden    OrdenCompra @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  producto Producto    @relation(fields: [productoId], references: [id], onDelete: Restrict)
+
+  @@index([ordenId])
+  @@index([productoId])
+}
+
+// ---------------------------------------------------------------------------
+// Arqueo de caja
+// ---------------------------------------------------------------------------
+enum EstadoCorteCaja {
+  ABIERTA
+  CERRADA
+}
+
+model CorteCaja {
+  id                 String          @id @default(cuid())
+  usuarioId          String
+  estado             EstadoCorteCaja @default(ABIERTA)
+  fechaApertura      DateTime        @default(now()) @db.Timestamptz(3)
+  fechaCierre        DateTime?       @db.Timestamptz(3)
+  fondoInicial       Decimal         @default(0) @db.Decimal(10, 2)
+  totalEfectivo      Decimal         @default(0) @db.Decimal(10, 2)
+  totalTarjeta       Decimal         @default(0) @db.Decimal(10, 2)
+  totalTransferencia Decimal         @default(0) @db.Decimal(10, 2)
+  totalPaquetes      Decimal         @default(0) @db.Decimal(10, 2)
+  totalVentas        Decimal         @default(0) @db.Decimal(10, 2)
+  efectivoContado    Decimal?        @db.Decimal(10, 2)
+  diferencia         Decimal?        @db.Decimal(10, 2)
+  notasApertura      String?         @db.Text
+  notasCierre        String?         @db.Text
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  ventas  Venta[]
+
+  @@index([usuarioId, estado])
+  @@index([fechaApertura])
+}
+
+// ---------------------------------------------------------------------------
+// Inventario (auditoría de movimientos y consumo interno)
+// ---------------------------------------------------------------------------
+enum TipoMovimientoInventario {
+  ENTRADA
+  SALIDA
+  AJUSTE
+  VENTA
+  CONSUMO_INTERNO
+  DEVOLUCION
+}
+
+model MovimientoInventario {
+  id            String                   @id @default(cuid())
+  productoId    String
+  usuarioId     String?
+  tipo          TipoMovimientoInventario
+  cantidad      Int
+  stockAnterior Int
+  stockNuevo    Int
+  costoUnitario Decimal?                 @db.Decimal(10, 2)
+  motivo        String?                  @db.VarChar(200)
+  referencia    String?                  @db.VarChar(120)
+  createdAt     DateTime                 @default(now()) @db.Timestamptz(3)
+
+  producto Producto @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  usuario  Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([productoId, createdAt])
+  @@index([tipo, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Web Push (iOS / Android / Web). Una suscripción pertenece a un cliente
+// o a un usuario interno (se valida en la capa de aplicación).
+// ---------------------------------------------------------------------------
+enum PlataformaPush {
+  WEB
+  IOS
+  ANDROID
+}
+
+model PushSubscription {
+  id          String         @id @default(cuid())
+  clienteId   String?
+  usuarioId   String?
+  endpoint    String         @unique @db.VarChar(512)
+  p256dh      String         @db.VarChar(255)
+  auth        String         @db.VarChar(255)
+  plataforma  PlataformaPush @default(WEB)
+  userAgent   String?        @db.VarChar(300)
+  activa      Boolean        @default(true)
+  ultimoUsoEn DateTime?      @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  cliente Cliente? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId, activa])
+  @@index([usuarioId, activa])
+}
+
+// ---------------------------------------------------------------------------
+// Tokens nativos de Firebase Cloud Messaging (APK Android).
+// ---------------------------------------------------------------------------
+model DispositivoPush {
+  id          String         @id @default(cuid())
+  usuarioId   String
+  token       String         @unique @db.VarChar(512)
+  plataforma  PlataformaPush @default(ANDROID)
+  activo      Boolean        @default(true)
+  ultimoUsoEn DateTime?      @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, activo])
+  @@index([activo])
+}
+
+// ---------------------------------------------------------------------------
+// Bitácora de acciones sensibles (caja, precios, cancelaciones, accesos).
+// ---------------------------------------------------------------------------
+model AuditLog {
+  id        String   @id @default(cuid())
+  usuarioId String?
+  accion    String   @db.VarChar(80)
+  entidad   String   @db.VarChar(80)
+  entidadId String?  @db.VarChar(80)
+  detalle   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([usuarioId, createdAt])
+  @@index([entidad, entidadId])
+}

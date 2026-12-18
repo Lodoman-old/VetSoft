@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   VetSoft — Sistema de diseño
+   Inspiración: retail pet-friendly (Petco), limpio, comercial y confiable.
+   ========================================================================== */
+
+@theme {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  /* Azul marino (marca principal) */
+  --color-marino: #001952;
+  --color-marino-50: #eef3fa;
+  --color-marino-100: #d9e4f3;
+  --color-marino-200: #b3c7e4;
+  --color-marino-300: #87a5d2;
+  --color-marino-400: #5a80bd;
+  --color-marino-500: #335fa5;
+  --color-marino-600: #1e4685;
+  --color-marino-700: #103368;
+  --color-marino-800: #06244d;
+  --color-marino-900: #001952;
+  --color-marino-950: #000f33;
+
+  /* Rojo de acción (Agendar / Comprar) */
+  --color-rojo: #e31837;
+  --color-rojo-50: #fdecef;
+  --color-rojo-100: #fbd5db;
+  --color-rojo-200: #f6aab6;
+  --color-rojo-300: #f0788c;
+  --color-rojo-400: #ea4763;
+  --color-rojo-500: #e31837;
+  --color-rojo-600: #c5132f;
+  --color-rojo-700: #a20f26;
+  --color-rojo-800: #7e0b1d;
+
+  /* Azul cielo (tarjetas suaves) */
+  --color-cielo: #e6f0fa;
+  --color-cielo-100: #f2f7fd;
+  --color-cielo-200: #d3e5f7;
+  --color-cielo-300: #b3d3f0;
+
+  /* Neutros cálidos para fondos de sección */
+  --color-arena: #f7f8fb;
+  --color-crema: #fffaf3;
+
+  --shadow-card: 0 18px 40px -24px rgb(0 25 82 / 0.35);
+  --shadow-float: 0 28px 60px -30px rgb(0 25 82 / 0.45);
+  --shadow-cta: 0 12px 24px -10px rgb(227 24 55 / 0.55);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #001952;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--color-rojo);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-rojo);
+  outline-offset: 2px;
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+}
