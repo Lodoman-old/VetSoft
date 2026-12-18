@@ -365,21 +365,22 @@ export const MANUALES: Record<ManualRol, Manual> = {
         titulo: "Administrar el equipo",
         pasos: [
           "Entra a Groomers.",
-          "Crea el usuario con nombre, correo, teléfono, contraseña y comisión.",
+          "Crea el usuario con nombre, usuario del sistema, correo opcional, teléfono, contraseña y comisión.",
           "Define su horario semanal día por día.",
           "Captura el horario de comida si corresponde.",
-          "Guarda y comparte el acceso con la persona.",
+          "Guarda y comparte el acceso: podrá entrar con su usuario o con su correo.",
         ],
         nota:
-          "Los roles disponibles son Administrador, Cajero y Groomer. Cada rol ve solo las secciones de su manual.",
+          "Los roles disponibles son Administrador, Cajero y Groomer. Cada rol ve solo las secciones de su manual. El usuario del sistema puede tener letras minúsculas, números, punto, guion y guion bajo.",
       },
       {
         titulo: "Usuarios y contraseñas",
         pasos: [
           "Entra a Usuarios para ver todas las cuentas internas.",
+          "Edita el usuario del sistema y el correo opcional de cada cuenta.",
           "Restablece la contraseña de cualquier usuario con una nueva de al menos 8 caracteres.",
           "Cada usuario puede cambiar su propia contraseña desde Cambiar mi contraseña.",
-          "Las contraseñas se guardan cifradas y no se pueden consultar.",
+          "Las cuentas pueden entrar con su usuario o con su correo.",
         ],
         nota:
           "Al restablecer una contraseña, la nueva aplica en el siguiente inicio de sesión.",

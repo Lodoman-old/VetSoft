@@ -13,7 +13,7 @@ export type LoginState = {
 };
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  identifier: z.string().trim().toLowerCase().min(1),
   password: z.string().min(1),
 });
 
@@ -22,15 +22,16 @@ export async function loginAction(
   formData: FormData,
 ): Promise<LoginState> {
   const parsed = loginSchema.safeParse({
-    email: formData.get("email"),
+    identifier: formData.get("identifier") ?? formData.get("email"),
     password: formData.get("password"),
   });
 
   if (!parsed.success) {
-    return { error: "Ingresa un correo y una contraseña válidos." };
+    return { error: "Ingresa tu usuario o correo y una contraseña válidos." };
   }
 
-  const claveLimite = `login:${parsed.data.email}`;
+  const identificador = parsed.data.identifier;
+  const claveLimite = `login:${identificador}`;
   const limite = limitar(claveLimite, 8, 10 * 60_000);
 
   if (!limite.ok) {
@@ -41,8 +42,10 @@ export async function loginAction(
     };
   }
 
-  const usuario = await prisma.usuario.findUnique({
-    where: { email: parsed.data.email },
+  const usuario = await prisma.usuario.findFirst({
+    where: {
+      OR: [{ username: identificador }, { email: identificador }],
+    },
   });
 
   const valido =
@@ -54,10 +57,10 @@ export async function loginAction(
     await registrarAuditoria({
       accion: "login_fallido",
       entidad: "Usuario",
-      detalle: { email: parsed.data.email },
+      detalle: { identificador },
     });
 
-    return { error: "Correo o contraseña incorrectos." };
+    return { error: "Usuario, correo o contraseña incorrectos." };
   }
 
   await prisma.usuario.update({
@@ -75,6 +78,7 @@ export async function loginAction(
   await createSession({
     sub: usuario.id,
     nombre: usuario.nombre,
+    username: usuario.username,
     email: usuario.email,
     rol: usuario.rol,
   });

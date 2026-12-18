@@ -33,7 +33,8 @@ export default async function CuentaPage() {
           Cambiar mi contraseña
         </h1>
         <p className="mt-1 text-sm font-semibold text-marino/65">
-          {user.nombre} · {user.email} ·{" "}
+          {user.nombre} · @{user.username}
+          {user.email ? ` · ${user.email}` : ""} ·{" "}
           {ROL_LABEL[user.rol] ?? user.rol}
         </p>
       </div>

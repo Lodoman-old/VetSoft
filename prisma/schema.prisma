@@ -162,7 +162,8 @@ enum RolUsuario {
 model Usuario {
   id                 String     @id @default(cuid())
   nombre             String     @db.VarChar(120)
-  email              String     @unique @db.VarChar(160)
+  username           String     @unique @db.VarChar(60)
+  email              String?    @unique @db.VarChar(160)
   telefono           String?    @db.VarChar(30)
   passwordHash       String     @db.VarChar(255)
   pinHash            String?    @db.VarChar(255) // PIN rápido para POS

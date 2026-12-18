@@ -10,6 +10,7 @@ import {
 import { requireRole } from "@/lib/auth";
 import { getBranding } from "@/lib/branding";
 import { prisma } from "@/lib/prisma";
+import { EditAccessForm } from "./edit-access-form";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = { title: "Usuarios y contraseñas" };
@@ -35,6 +36,7 @@ export default async function UsuariosPage() {
     select: {
       id: true,
       nombre: true,
+      username: true,
       email: true,
       telefono: true,
       rol: true,
@@ -76,10 +78,10 @@ export default async function UsuariosPage() {
       </div>
 
       <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-semibold text-amber-900">
-        La contraseña se guarda cifrada y no se puede consultar. Al
-        restablecerla, el usuario deberá usar la nueva en su siguiente inicio
-        de sesión. La nueva contraseña debe tener al menos 8 caracteres e
-        incluir una letra y un número.
+        Cada usuario puede entrar con su nombre de usuario o con su correo, si
+        tiene. La contraseña se guarda cifrada y no se puede consultar. La nueva
+        contraseña debe tener al menos 8 caracteres e incluir una letra y un
+        número.
       </p>
 
       <div className="space-y-3">
@@ -111,7 +113,8 @@ export default async function UsuariosPage() {
                       )}
                     </p>
                     <p className="truncate text-xs font-semibold text-marino/60">
-                      {usuario.email}
+                      @{usuario.username}
+                      {usuario.email ? ` · ${usuario.email}` : " · Sin correo"}
                     </p>
                     <p className="text-[10px] font-semibold text-marino/50">
                       {usuario.telefono ?? "Sin teléfono"} ·{" "}
@@ -149,10 +152,26 @@ export default async function UsuariosPage() {
                 </div>
               </div>
 
-              <ResetPasswordForm
-                usuarioId={usuario.id}
-                nombre={usuario.nombre}
-              />
+              <div className="mt-4 border-t border-marino/5 pt-3">
+                <p className="text-[10px] font-extrabold tracking-[0.1em] text-marino/55 uppercase">
+                  Datos de acceso
+                </p>
+                <EditAccessForm
+                  usuarioId={usuario.id}
+                  username={usuario.username}
+                  email={usuario.email}
+                />
+              </div>
+
+              <div className="mt-4 border-t border-marino/5 pt-3">
+                <p className="text-[10px] font-extrabold tracking-[0.1em] text-marino/55 uppercase">
+                  Restablecer contraseña
+                </p>
+                <ResetPasswordForm
+                  usuarioId={usuario.id}
+                  nombre={usuario.nombre}
+                />
+              </div>
             </article>
           );
         })}

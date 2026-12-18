@@ -9,6 +9,10 @@ import type {
   Especie,
   TamanoMascota,
 } from "../src/generated/prisma/enums";
+import {
+  normalizarUsername,
+  validarUsername,
+} from "../src/lib/username";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -399,25 +403,40 @@ async function seedConfiguracion() {
 }
 
 async function seedUsuarios() {
+  const adminUsername = normalizarUsername(
+    process.env.ADMIN_USERNAME?.trim() || "admin",
+  );
+  const adminEmailRaw = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminEmail =
-    process.env.ADMIN_EMAIL?.trim().toLowerCase() || "admin@vetsoft.mx";
+    adminEmailRaw ||
+    (process.env.NODE_ENV === "production" ? null : "admin@vetsoft.mx");
   const adminPassword = process.env.ADMIN_PASSWORD || "Admin123!";
   const adminNombre = process.env.ADMIN_NOMBRE?.trim() || "Administrador";
 
+  const errorUsername = validarUsername(adminUsername);
+  if (errorUsername) {
+    throw new Error(`ADMIN_USERNAME inválido: ${errorUsername}`);
+  }
+
+  if (adminEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+    throw new Error("ADMIN_EMAIL no es un correo válido.");
+  }
+
   if (
     process.env.NODE_ENV === "production" &&
-    (!process.env.ADMIN_EMAIL ||
+    (!process.env.ADMIN_USERNAME ||
       !process.env.ADMIN_PASSWORD ||
       adminPassword === "Admin123!")
   ) {
     throw new Error(
-      "Define ADMIN_EMAIL y ADMIN_PASSWORD (distinta de Admin123!) en .env.production antes de ejecutar el seed.",
+      "Define ADMIN_USERNAME y ADMIN_PASSWORD (distinta de Admin123!) en .env.production antes de ejecutar el seed. ADMIN_EMAIL es opcional.",
     );
   }
 
   const usuarios = [
     {
       nombre: adminNombre,
+      username: adminUsername,
       email: adminEmail,
       rol: "ADMIN" as const,
       password: adminPassword,
@@ -426,18 +445,21 @@ async function seedUsuarios() {
       ? [
           {
             nombre: "Groomer Demo",
+            username: "groomer",
             email: "groomer@vetsoft.mx",
             rol: "GROOMER" as const,
             password: "Groomer123!",
           },
           {
             nombre: "Ana Groomer",
+            username: "ana",
             email: "ana@vetsoft.mx",
             rol: "GROOMER" as const,
             password: "Groomer123!",
           },
           {
             nombre: "Cajero Demo",
+            username: "caja",
             email: "caja@vetsoft.mx",
             rol: "CASHIER" as const,
             password: "Caja123!",
@@ -450,14 +472,16 @@ async function seedUsuarios() {
     const passwordHash = await hash(usuario.password, 10);
 
     await prisma.usuario.upsert({
-      where: { email: usuario.email },
+      where: { username: usuario.username },
       update: {
         nombre: usuario.nombre,
+        email: usuario.email,
         rol: usuario.rol,
         activo: true,
       },
       create: {
         nombre: usuario.nombre,
+        username: usuario.username,
         email: usuario.email,
         rol: usuario.rol,
         passwordHash,
@@ -466,9 +490,13 @@ async function seedUsuarios() {
     });
   }
 
-  console.log(`✔ Usuario administrador: ${adminEmail}`);
+  console.log(
+    `✔ Usuario administrador: @${adminUsername}${
+      adminEmail ? ` / ${adminEmail}` : " (sin correo)"
+    }`,
+  );
   if (SEED_DEMO_DATA) {
-    console.log("✔ Usuarios demo creados");
+    console.log("✔ Usuarios demo creados: @groomer, @ana, @caja");
   }
 }
 
@@ -815,15 +843,19 @@ async function main() {
   console.log(`   Usuarios: ${usuarios}`);
   console.log("");
   console.log(
-    `Administrador: ${
-      process.env.ADMIN_EMAIL?.trim().toLowerCase() || "admin@vetsoft.mx"
+    `Administrador: @${normalizarUsername(
+      process.env.ADMIN_USERNAME?.trim() || "admin",
+    )}${
+      process.env.ADMIN_EMAIL?.trim()
+        ? ` / ${process.env.ADMIN_EMAIL.trim().toLowerCase()}`
+        : " (sin correo)"
     }`,
   );
   if (SEED_DEMO_DATA) {
     console.log("Credenciales demo:");
-    console.log("   groomer@vetsoft.mx / Groomer123!");
-    console.log("   ana@vetsoft.mx / Groomer123!");
-    console.log("   caja@vetsoft.mx / Caja123!");
+    console.log("   @groomer / groomer@vetsoft.mx / Groomer123!");
+    console.log("   @ana / ana@vetsoft.mx / Groomer123!");
+    console.log("   @caja / caja@vetsoft.mx / Caja123!");
   }
   console.log("   ⚠️ Cambia la contraseña del administrador antes de producción.");
 }

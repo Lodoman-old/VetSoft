@@ -11,7 +11,8 @@ const SESSION_SECONDS = 60 * 60 * 8; // 8 horas
 export type SessionPayload = {
   sub: string;
   nombre: string;
-  email: string;
+  username: string;
+  email: string | null;
   rol: RolUsuario;
 };
 
@@ -30,6 +31,7 @@ function getSecret(): Uint8Array {
 export async function createSession(user: SessionPayload): Promise<void> {
   const token = await new SignJWT({
     nombre: user.nombre,
+    username: user.username,
     email: user.email,
     rol: user.rol,
   })
@@ -72,7 +74,8 @@ export async function getSession(): Promise<SessionPayload | null> {
     return {
       sub: payload.sub,
       nombre: typeof payload.nombre === "string" ? payload.nombre : "",
-      email: typeof payload.email === "string" ? payload.email : "",
+      username: typeof payload.username === "string" ? payload.username : "",
+      email: typeof payload.email === "string" ? payload.email : null,
       rol: payload.rol as RolUsuario,
     };
   } catch {
@@ -94,6 +97,7 @@ export const getCurrentUser = cache(async () => {
     select: {
       id: true,
       nombre: true,
+      username: true,
       email: true,
       rol: true,
       activo: true,

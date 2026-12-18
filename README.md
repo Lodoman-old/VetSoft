@@ -139,13 +139,14 @@ El `DATABASE_URL` de `.env` usa el puerto **55433**; si lo cambias en
 
 ## Credenciales de desarrollo
 
-| Rol      | Correo               | Contraseña    |
-| -------- | -------------------- | ------------- |
-| ADMIN    | admin@vetsoft.mx     | Admin123!     |
-| GROOMER  | groomer@vetsoft.mx   | Groomer123!   |
-| GROOMER  | ana@vetsoft.mx       | Groomer123!   |
-| CASHIER  | caja@vetsoft.mx      | Caja123!      |
+| Rol      | Usuario     | Correo               | Contraseña    |
+| -------- | ----------- | -------------------- | ------------- |
+| ADMIN    | `admin`     | admin@vetsoft.mx     | Admin123!     |
+| GROOMER  | `groomer`   | groomer@vetsoft.mx   | Groomer123!   |
+| GROOMER  | `ana`       | ana@vetsoft.mx       | Groomer123!   |
+| CASHIER  | `caja`      | caja@vetsoft.mx      | Caja123!      |
 
+> Puedes entrar con el **usuario** o con el **correo**, junto con tu contraseña.
 > Cambia estas contraseñas antes de producción. El seed no sobrescribe
 > contraseñas existentes.
 
@@ -431,10 +432,13 @@ las citas por groomer y el POS se usa para cobrar.
 
 ### Usuarios, contraseñas y soporte
 
-- `/admin/usuarios` (solo administrador) lista las cuentas internas y permite
-  restablecer la contraseña de cualquier usuario.
+- `/admin/usuarios` (solo administrador) lista las cuentas internas, permite
+  editar el usuario/correo y restablecer la contraseña de cualquier usuario.
 - `/admin/cuenta` permite a cada usuario cambiar su propia contraseña
   verificando la actual. Se enlaza desde el menú lateral y el acceso móvil.
+- Los usuarios internos pueden entrar con su **usuario** o con su **correo**
+  (el correo es opcional). El usuario se captura en Groomers o en Usuarios y
+  el administrador inicial usa `ADMIN_USERNAME`.
 - Las contraseñas nuevas requieren mínimo 8 caracteres, una letra y un número.
 - `Configuración → Soporte` guarda nombre/área, WhatsApp, correo y horario de
   soporte. Se muestra en el panel, en `/admin/manuales` y en `/manual`.

@@ -6,8 +6,8 @@ import {
   ArrowRight,
   Loader2,
   Lock,
-  Mail,
   PawPrint,
+  User,
 } from "lucide-react";
 import { loginAction, type LoginState } from "./actions";
 
@@ -50,23 +50,28 @@ export function LoginForm({
         Iniciar sesión
       </h1>
       <p className="mt-2 text-sm leading-6 font-semibold text-marino/65">
-        Acceso exclusivo para el equipo. Usa tu correo y contraseña asignados.
+        Acceso exclusivo para el equipo. Usa tu usuario o correo y tu
+        contraseña.
       </p>
 
       <form action={formAction} className="mt-7 space-y-4">
         <label className="block">
-          <span className="text-xs font-extrabold text-marino/70">Correo</span>
+          <span className="text-xs font-extrabold text-marino/70">
+            Usuario o correo
+          </span>
           <span className="relative mt-1.5 block">
-            <Mail
+            <User
               className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-marino/40"
               aria-hidden="true"
             />
             <input
-              type="email"
-              name="email"
+              type="text"
+              name="identifier"
               required
-              autoComplete="email"
-              placeholder="tu@correo.mx"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="tu usuario o tu@correo.mx"
               className="w-full rounded-2xl border border-marino/10 bg-white py-3 pr-4 pl-11 text-sm font-semibold text-marino outline-none transition placeholder:text-marino/35 focus:border-rojo focus:ring-2 focus:ring-rojo/15"
             />
           </span>

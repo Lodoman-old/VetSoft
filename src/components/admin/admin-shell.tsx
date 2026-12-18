@@ -162,7 +162,7 @@ export function AdminShell({
   user: {
     id: string;
     nombre: string;
-    email: string;
+    email: string | null;
     rol: RolUsuario;
   };
   brandName: string;

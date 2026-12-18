@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { validarPasswordSegura } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { USERNAME_REGEX } from "@/lib/username";
 import { Prisma } from "@/generated/prisma/client";
 
 export type GroomerFormState = {
@@ -15,7 +16,23 @@ export type GroomerFormState = {
 
 const groomerSchema = z.object({
   nombre: z.string().trim().min(2, "El nombre es obligatorio").max(120),
-  email: z.string().trim().toLowerCase().email("Correo inválido").max(160),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "El usuario debe tener al menos 3 caracteres")
+    .max(40, "El usuario no puede tener más de 40 caracteres")
+    .regex(
+      USERNAME_REGEX,
+      "El usuario solo permite letras minúsculas, números, punto, guion y guion bajo.",
+    ),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Correo inválido")
+    .max(160)
+    .optional(),
   telefono: z.string().trim().max(30).optional(),
   password: z.string().max(100).optional(),
   comision: z.coerce.number().min(0).max(100),
@@ -56,7 +73,8 @@ export async function guardarGroomer(
 
   const parsed = groomerSchema.safeParse({
     nombre: formData.get("nombre"),
-    email: formData.get("email"),
+    username: formData.get("username"),
+    email: String(formData.get("email") ?? "").trim().toLowerCase() || undefined,
     telefono: String(formData.get("telefono") ?? "").trim() || undefined,
     password: password || undefined,
     comision: formData.get("comision") ?? 0,
@@ -120,6 +138,26 @@ export async function guardarGroomer(
   }
 
   try {
+    const duplicado = await prisma.usuario.findFirst({
+      where: {
+        ...(id ? { id: { not: id } } : {}),
+        OR: [
+          { username: parsed.data.username },
+          ...(parsed.data.email ? [{ email: parsed.data.email }] : []),
+        ],
+      },
+      select: { username: true, email: true },
+    });
+
+    if (duplicado) {
+      return {
+        error:
+          duplicado.username === parsed.data.username
+            ? "Ese usuario ya está en uso."
+            : "Ese correo ya está registrado.",
+      };
+    }
+
     const passwordHash = parsed.data.password
       ? await hash(parsed.data.password, 10)
       : undefined;
@@ -130,7 +168,8 @@ export async function guardarGroomer(
             where: { id },
             data: {
               nombre: parsed.data.nombre,
-              email: parsed.data.email,
+              username: parsed.data.username,
+              email: parsed.data.email ?? null,
               telefono: parsed.data.telefono ?? null,
               comisionPorcentaje: parsed.data.comision,
               citasMaximasDia: parsed.data.citasMaximasDia,
@@ -141,7 +180,8 @@ export async function guardarGroomer(
         : await tx.usuario.create({
             data: {
               nombre: parsed.data.nombre,
-              email: parsed.data.email,
+              username: parsed.data.username,
+              email: parsed.data.email ?? null,
               telefono: parsed.data.telefono ?? null,
               rol: "GROOMER",
               passwordHash: passwordHash!,
@@ -183,7 +223,7 @@ export async function guardarGroomer(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return { error: "Ese correo ya está registrado." };
+      return { error: "Ese usuario o correo ya está registrado." };
     }
 
     console.error("[groomers] Error al guardar:", error);

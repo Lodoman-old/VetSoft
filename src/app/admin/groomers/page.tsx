@@ -78,7 +78,8 @@ export default async function GroomersPage() {
                       </span>
                     </div>
                     <p className="truncate text-xs font-semibold text-marino/65">
-                      {groomer.email}
+                      @{groomer.username}
+                      {groomer.email ? ` · ${groomer.email}` : ""}
                     </p>
                     <p className="text-[11px] font-semibold text-marino/65">
                       {groomer.telefono ?? "Sin teléfono"} · Comisión{" "}

@@ -29,7 +29,7 @@ export default async function AuditoriaPage() {
     orderBy: { createdAt: "desc" },
     take: 200,
     include: {
-      usuario: { select: { nombre: true, email: true, rol: true } },
+      usuario: { select: { nombre: true, username: true, email: true, rol: true } },
     },
   });
 
@@ -80,7 +80,13 @@ export default async function AuditoriaPage() {
                       {evento.usuario?.nombre ?? "Sistema"}
                     </p>
                     <p className="text-[10px] font-semibold text-marino/45">
-                      {evento.usuario?.email ?? "—"}
+                      {evento.usuario
+                        ? `@${evento.usuario.username}${
+                            evento.usuario.email
+                              ? ` · ${evento.usuario.email}`
+                              : ""
+                          }`
+                        : "—"}
                     </p>
                   </td>
                   <td className="px-4 py-3 font-bold text-marino/75">

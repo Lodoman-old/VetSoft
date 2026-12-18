@@ -27,7 +27,8 @@ type Horario = {
 type GroomerEditable = {
   id: string;
   nombre: string;
-  email: string;
+  username: string;
+  email: string | null;
   telefono: string | null;
   comision: number;
   citasMaximasDia: number;
@@ -86,14 +87,36 @@ export function GroomerForm({ groomer }: { groomer?: GroomerEditable }) {
 
           <label className="block">
             <span className="text-xs font-extrabold text-marino/70">
-              Correo *
+              Usuario del sistema *
+            </span>
+            <input
+              name="username"
+              required
+              minLength={3}
+              maxLength={40}
+              defaultValue={groomer?.username}
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Ej. ana"
+              className={`mt-1.5 ${inputClass}`}
+            />
+            <span className="mt-1 block text-[10px] font-semibold text-marino/50">
+              Letras minúsculas, números, punto, guion o guion bajo. Podrá
+              entrar con este usuario o con su correo.
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="text-xs font-extrabold text-marino/70">
+              Correo (opcional)
             </span>
             <input
               name="email"
               type="email"
-              required
               maxLength={160}
-              defaultValue={groomer?.email}
+              defaultValue={groomer?.email ?? ""}
+              placeholder="Opcional"
               className={`mt-1.5 ${inputClass}`}
             />
           </label>

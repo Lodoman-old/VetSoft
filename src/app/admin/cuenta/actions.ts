@@ -52,7 +52,7 @@ export async function cambiarPasswordPropia(
 
   const usuario = await prisma.usuario.findUnique({
     where: { id: user.id },
-    select: { passwordHash: true, email: true },
+    select: { passwordHash: true, username: true, email: true },
   });
 
   if (!usuario) return { error: "No se encontró tu usuario." };
@@ -76,7 +76,7 @@ export async function cambiarPasswordPropia(
       accion: "usuario_password_cambio",
       entidad: "Usuario",
       entidadId: user.id,
-      detalle: { email: usuario.email },
+      detalle: { username: usuario.username, email: usuario.email },
     });
   } catch (error) {
     console.error("[cuenta] Error al cambiar contraseña:", error);

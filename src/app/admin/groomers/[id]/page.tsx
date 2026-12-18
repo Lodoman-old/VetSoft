@@ -39,6 +39,7 @@ export default async function EditarGroomerPage({
         groomer={{
           id: groomer.id,
           nombre: groomer.nombre,
+          username: groomer.username,
           email: groomer.email,
           telefono: groomer.telefono,
           comision: groomer.comisionPorcentaje.toNumber(),

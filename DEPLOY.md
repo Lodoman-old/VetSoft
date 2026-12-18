@@ -71,6 +71,12 @@ NEXT_PUBLIC_APP_URL="https://sistema.tudominio.com"
 AUTH_SECRET="secreto-de-64-caracteres"
 CRON_SECRET="otro-secreto-de-64-caracteres"
 
+SEED_DEMO_DATA="false"
+ADMIN_NOMBRE="Administrador"
+ADMIN_USERNAME="admin"
+ADMIN_EMAIL="" # opcional
+ADMIN_PASSWORD="una-password-larga-y-unica"
+
 CAPACITOR_SERVER_URL="https://sistema.tudominio.com"
 ```
 
@@ -172,7 +178,8 @@ Antes del seed, define en `.env.production`:
 ```env
 SEED_DEMO_DATA="false"
 ADMIN_NOMBRE="Administrador"
-ADMIN_EMAIL="admin@tudominio.com"
+ADMIN_USERNAME="admin"
+ADMIN_EMAIL=""   # opcional: el administrador puede entrar solo con usuario
 ADMIN_PASSWORD="una-password-larga-y-unica"
 ```
 
@@ -181,6 +188,8 @@ Con `SEED_DEMO_DATA=false`:
 - Se crea únicamente el administrador indicado.
 - No se crean groomers, cajero, clientes ni citas de ejemplo.
 - Sí se cargan la configuración base, servicios y productos iniciales.
+- El administrador puede iniciar sesión con `ADMIN_USERNAME` o con
+  `ADMIN_EMAIL` (si lo definiste).
 
 No ejecutes el seed en cada despliegue. Después del primer acceso, cambia la
 contraseña desde **Mi cuenta** (`/admin/cuenta`). Como administrador también
@@ -362,7 +371,7 @@ curl -fsS https://sistema.tudominio.com/api/health
 - [ ] `.env.production` creado desde el ejemplo, con contraseñas únicas.
 - [ ] `NEXT_PUBLIC_APP_URL` y `CAPACITOR_SERVER_URL` con el dominio real.
 - [ ] `AUTH_SECRET` y `CRON_SECRET` de al menos 64 caracteres.
-- [ ] `SEED_DEMO_DATA="false"` y `ADMIN_EMAIL` / `ADMIN_PASSWORD` definidos.
+- [ ] `SEED_DEMO_DATA="false"`, `ADMIN_USERNAME` y `ADMIN_PASSWORD` definidos (`ADMIN_EMAIL` es opcional).
 - [ ] Imagen construida y contenedores arriba.
 - [ ] `/api/health` responde `ok`.
 - [ ] Seed ejecutado una sola vez.
