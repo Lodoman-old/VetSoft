@@ -358,6 +358,15 @@ export async function getDisponibilidad(
   }
 
   let bloqueosGroomer: typeof bloqueosNegocio = [];
+  let groomersDisponiblesDia: {
+    id: string;
+    horariosGroomer: { abre: string; cierra: string; cerrado: boolean }[];
+    bloqueosAgenda: {
+      todoElDia: boolean;
+      horaInicio: string | null;
+      horaFin: string | null;
+    }[];
+  }[] = [];
 
   if (groomer) {
     bloqueosGroomer = await prisma.bloqueoAgenda.findMany({
@@ -398,15 +407,18 @@ export async function getDisponibilidad(
         citasMaximasDia: true,
         horariosGroomer: {
           where: { diaSemana },
-          select: { cerrado: true },
+          select: { abre: true, cierra: true, cerrado: true },
         },
         bloqueosAgenda: {
           where: {
             fechaInicio: { lte: dia },
             fechaFin: { gte: dia },
-            todoElDia: true,
           },
-          select: { id: true },
+          select: {
+            todoElDia: true,
+            horaInicio: true,
+            horaFin: true,
+          },
         },
         _count: {
           select: {
@@ -433,7 +445,7 @@ export async function getDisponibilidad(
         return (
           horarioDia &&
           !horarioDia.cerrado &&
-          item.bloqueosAgenda.length === 0 &&
+          !item.bloqueosAgenda.some((bloqueo) => bloqueo.todoElDia) &&
           !alMaximo
         );
       });
@@ -446,6 +458,7 @@ export async function getDisponibilidad(
         };
       }
 
+      groomersDisponiblesDia = disponibles;
       respuesta.capacidad = Math.min(capacidadGlobal, disponibles.length);
     }
   }
@@ -538,6 +551,7 @@ export async function getDisponibilidad(
     select: {
       fechaHoraInicio: true,
       fechaHoraFin: true,
+      groomerId: true,
     },
   });
 
@@ -564,10 +578,25 @@ export async function getDisponibilidad(
     select: {
       fechaHoraInicio: true,
       fechaHoraFin: true,
+      groomerId: true,
     },
   });
 
   const ocupaciones = [...citas, ...reservas];
+
+  const reglasGroomers = groomersDisponiblesDia
+    .map((item) => {
+      const horarioDia = item.horariosGroomer[0];
+      if (!horarioDia) return null;
+
+      return {
+        id: item.id,
+        abre: minutosDesdeHora(horarioDia.abre),
+        cierra: minutosDesdeHora(horarioDia.cierra),
+        bloqueos: intervalosParciales(item.bloqueosAgenda),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const limite = new Date(Date.now() + anticipacion * 60_000);
   const slots: SlotDisponibilidad[] = [];
@@ -616,11 +645,42 @@ export async function getDisponibilidad(
         cita.fechaHoraInicio < fin && cita.fechaHoraFin > inicio,
     ).length;
 
+    let disponible = ocupados < respuesta.capacidad;
+
+    if (!groomer && reglasGroomers.length > 0) {
+      const hayGroomerLibre = reglasGroomers.some((regla) => {
+        if (minuto < regla.abre || minuto + duracion > regla.cierra) {
+          return false;
+        }
+
+        if (
+          regla.bloqueos.some(
+            (intervalo) =>
+              minuto < intervalo.fin &&
+              minuto + duracion > intervalo.inicio,
+          )
+        ) {
+          return false;
+        }
+
+        const ocupado = ocupaciones.some(
+          (ocupacion) =>
+            ocupacion.groomerId === regla.id &&
+            ocupacion.fechaHoraInicio < fin &&
+            ocupacion.fechaHoraFin > inicio,
+        );
+
+        return !ocupado;
+      });
+
+      disponible = disponible && hayGroomerLibre;
+    }
+
     slots.push({
       inicioISO: inicio.toISOString(),
       hora: horaDesdeMinutos(minuto),
       ocupados,
-      disponible: ocupados < respuesta.capacidad,
+      disponible,
     });
   }
 
