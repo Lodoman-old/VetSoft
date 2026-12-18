@@ -7,9 +7,11 @@ import {
   ChevronRight,
   Clock3,
   Heart,
+  LifeBuoy,
+  Mail,
   MapPin,
+  MessageCircle,
   PawPrint,
-  Phone,
   Scissors,
   ShieldCheck,
   ShoppingBag,
@@ -20,7 +22,7 @@ import {
 } from "lucide-react";
 import { getBranding } from "@/lib/branding";
 import { getWeekdayInTimeZone } from "@/lib/datetime";
-import { whatsappUrl } from "@/lib/whatsapp";
+import { resolverSoporte } from "@/lib/soporte";
 import { SiteHeader } from "@/components/public/site-header";
 
 const categorias: {
@@ -83,6 +85,7 @@ const beneficios: { icono: LucideIcon; titulo: string; texto: string }[] = [
 
 export default async function Home() {
   const branding = await getBranding();
+  const soporte = resolverSoporte(branding);
   const hoy = getWeekdayInTimeZone(branding.zonaHoraria);
   const horarioHoy = branding.horarios.find(
     (horario) => horario.diaSemana === hoy,
@@ -97,10 +100,6 @@ export default async function Home() {
     ]
       .filter(Boolean)
       .join(", ") || null;
-  const waLink = whatsappUrl(
-    branding.telefonoWhatsapp,
-    "Hola, quiero agendar una cita para mi mascota.",
-  );
   const horarioTexto = horarioHoy
     ? horarioHoy.cerrado
       ? "Cerrado hoy"
@@ -442,20 +441,38 @@ export default async function Home() {
 
             <div className="flex items-start gap-3 rounded-2xl border border-marino/8 bg-white p-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cielo text-marino">
-                <Phone className="size-5" aria-hidden="true" />
+                <LifeBuoy className="size-5" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-extrabold tracking-[0.16em] text-marino/60 uppercase">
-                  WhatsApp
+                  Soporte
                 </p>
-                <a
-                  href={waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-flex text-xs font-extrabold text-rojo-600 hover:underline"
-                >
-                  {branding.telefono ?? branding.telefonoWhatsapp}
-                </a>
+                <p className="mt-1 text-xs leading-5 font-bold text-marino/75">
+                  {soporte.nombre}
+                  {soporte.horario ? ` · ${soporte.horario}` : ""}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {soporte.whatsappUrl && (
+                    <a
+                      href={soporte.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-rojo px-3.5 py-2 text-[11px] font-extrabold text-white shadow-cta transition hover:bg-rojo-600"
+                    >
+                      <MessageCircle className="size-3.5" aria-hidden="true" />
+                      Soporte por WhatsApp
+                    </a>
+                  )}
+                  {soporte.email && (
+                    <a
+                      href={`mailto:${soporte.email}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-marino/10 bg-white px-3.5 py-2 text-[11px] font-extrabold text-marino/70 transition hover:bg-cielo-100"
+                    >
+                      <Mail className="size-3.5" aria-hidden="true" />
+                      Correo
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -538,15 +555,17 @@ export default async function Home() {
             </div>
 
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold text-marino/65">
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 transition hover:text-rojo"
-              >
-                <Phone className="size-3.5" aria-hidden="true" />
-                {branding.telefono ?? branding.telefonoWhatsapp}
-              </a>
+              {(soporte.whatsappUrl || soporte.email) && (
+                <a
+                  href={soporte.whatsappUrl ?? `mailto:${soporte.email}`}
+                  target={soporte.whatsappUrl ? "_blank" : undefined}
+                  rel={soporte.whatsappUrl ? "noopener noreferrer" : undefined}
+                  className="flex items-center gap-1.5 font-extrabold text-rojo-600 transition hover:text-rojo-700"
+                >
+                  <LifeBuoy className="size-3.5" aria-hidden="true" />
+                  Soporte
+                </a>
+              )}
               <span className="flex items-center gap-1.5">
                 <MapPin className="size-3.5" aria-hidden="true" />
                 {direccionCompleta ?? "Dirección por configurar"}

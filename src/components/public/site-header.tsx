@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
+  LifeBuoy,
+  Mail,
   Menu,
   PawPrint,
   X,
 } from "lucide-react";
 import { CartButton } from "@/components/cart/cart-button";
 import type { Branding } from "@/lib/branding";
+import { resolverSoporte } from "@/lib/soporte";
 
 const enlaces = [
   { href: "/agendar", label: "Servicios" },
@@ -23,6 +26,10 @@ const enlaces = [
 
 export function SiteHeader({ branding }: { branding: Branding }) {
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const soporte = resolverSoporte(branding);
+  const soporteHref =
+    soporte.whatsappUrl ??
+    (soporte.email ? `mailto:${soporte.email}` : null);
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -48,7 +55,7 @@ export function SiteHeader({ branding }: { branding: Branding }) {
         <Link
           href="/"
           onClick={cerrarMenu}
-          className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 lg:flex-none"
+          className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 xl:flex-none"
         >
           {branding.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -76,7 +83,7 @@ export function SiteHeader({ branding }: { branding: Branding }) {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-bold text-marino/70 lg:flex">
+        <nav className="hidden items-center gap-7 text-sm font-bold text-marino/70 xl:flex">
           {enlaces.map((enlace) => (
             <Link
               key={enlace.href}
@@ -89,11 +96,23 @@ export function SiteHeader({ branding }: { branding: Branding }) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          {soporteHref && (
+            <a
+              href={soporteHref}
+              target={soporte.whatsappUrl ? "_blank" : undefined}
+              rel={soporte.whatsappUrl ? "noopener noreferrer" : undefined}
+              aria-label="Soporte"
+              title={soporte.whatsappUrl ? "Soporte por WhatsApp" : "Soporte por correo"}
+              className="hidden size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena xl:flex"
+            >
+              <LifeBuoy className="size-4" aria-hidden="true" />
+            </a>
+          )}
           <Link
             href="/manual"
             aria-label="Manuales"
             title="Manuales"
-            className="hidden size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena lg:flex"
+            className="hidden size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena xl:flex"
           >
             <BookOpen className="size-4" aria-hidden="true" />
           </Link>
@@ -111,7 +130,7 @@ export function SiteHeader({ branding }: { branding: Branding }) {
             aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={menuAbierto}
             aria-controls="menu-publico"
-            className="flex size-10 items-center justify-center rounded-full border border-marino/10 bg-white text-marino transition hover:bg-arena lg:hidden"
+            className="flex size-10 items-center justify-center rounded-full border border-marino/10 bg-white text-marino transition hover:bg-arena xl:hidden"
           >
             {menuAbierto ? (
               <X className="size-5" aria-hidden="true" />
@@ -125,7 +144,7 @@ export function SiteHeader({ branding }: { branding: Branding }) {
       {menuAbierto && (
         <div
           id="menu-publico"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-marino/5 bg-white shadow-card lg:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-marino/5 bg-white shadow-card xl:hidden"
         >
           <nav className="mx-auto grid max-w-7xl gap-1 px-4 py-3 sm:px-6">
             {enlaces.map((enlace) => (
@@ -139,6 +158,32 @@ export function SiteHeader({ branding }: { branding: Branding }) {
                 <ArrowRight className="size-4 text-marino/35" aria-hidden="true" />
               </Link>
             ))}
+            {(soporte.whatsappUrl || soporte.email) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {soporte.whatsappUrl && (
+                  <a
+                    href={soporte.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={cerrarMenu}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-marino/10 bg-cielo-100 px-4 py-3 text-xs font-extrabold text-marino transition hover:bg-cielo-200"
+                  >
+                    <LifeBuoy className="size-4" aria-hidden="true" />
+                    Soporte por WhatsApp
+                  </a>
+                )}
+                {soporte.email && (
+                  <a
+                    href={`mailto:${soporte.email}`}
+                    onClick={cerrarMenu}
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-marino/10 bg-white px-4 py-3 text-xs font-extrabold text-marino/75 transition hover:bg-arena"
+                  >
+                    <Mail className="size-4" aria-hidden="true" />
+                    Correo
+                  </a>
+                )}
+              </div>
+            )}
             <Link
               href="/agendar"
               onClick={cerrarMenu}
