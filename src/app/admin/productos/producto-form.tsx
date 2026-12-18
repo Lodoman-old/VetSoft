@@ -8,7 +8,7 @@ import {
   type ProductoFormState,
 } from "./actions";
 
-type Categoria = { id: number; nombre: string };
+type Categoria = { id: number; nombre: string; activo?: boolean };
 
 type ProductoEditable = {
   id: string;
@@ -102,11 +102,23 @@ export function ProductoForm({
             </span>
           </label>
 
-          <label className="block">
-            <span className="text-xs font-extrabold text-marino/70">
-              Categoría
-            </span>
+          <div className="block">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="categoriaId"
+                className="text-xs font-extrabold text-marino/70"
+              >
+                Categoría
+              </label>
+              <Link
+                href="/admin/categorias"
+                className="text-[10px] font-extrabold text-rojo-600 hover:underline"
+              >
+                Administrar categorías
+              </Link>
+            </div>
             <select
+              id="categoriaId"
               name="categoriaId"
               defaultValue={producto?.categoriaId ?? ""}
               className={`mt-1.5 ${inputClass}`}
@@ -115,10 +127,11 @@ export function ProductoForm({
               {categorias.map((categoria) => (
                 <option key={categoria.id} value={categoria.id}>
                   {categoria.nombre}
+                  {categoria.activo === false ? " (inactiva)" : ""}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
 
           <label className="block">
             <span className="text-xs font-extrabold text-marino/70">

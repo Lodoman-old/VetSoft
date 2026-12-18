@@ -354,6 +354,7 @@ export const MANUALES: Record<ManualRol, Manual> = {
         pasos: [
           "En Productos puedes crear, editar, activar o eliminar productos.",
           "Captura SKU, código de barras, precio, costo, stock mínimo y categoría.",
+          "En Categorías (desde el menú lateral o el botón Categorías en Productos) puedes agregar, renombrar, ordenar o desactivar categorías de productos.",
           "En Servicios define precio base, duración, especies y precios por tamaño.",
           "Usa Eliminar para desactivar un registro sin borrar su historial.",
           "Reactiva un registro desde Editar marcando la casilla Activo.",

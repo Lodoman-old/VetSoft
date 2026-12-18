@@ -25,6 +25,7 @@ import {
   Settings,
   ShoppingCart,
   ShieldAlert,
+  Tags,
   Users,
   Wallet,
   ScrollText,
@@ -95,6 +96,12 @@ const NAV: NavItem[] = [
     href: "/admin/productos",
     label: "Productos",
     icon: Package,
+    roles: ["ADMIN"],
+  },
+  {
+    href: "/admin/categorias",
+    label: "Categorías",
+    icon: Tags,
     roles: ["ADMIN"],
   },
   {

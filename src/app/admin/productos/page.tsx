@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Tags } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ProductosTabla } from "./productos-tabla";
@@ -45,13 +45,22 @@ export default async function ProductosPage() {
             Precios, costo, códigos de barras y stock.
           </p>
         </div>
-        <Link
-          href="/admin/productos/nuevo"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-rojo px-5 py-3 text-sm font-extrabold text-white shadow-cta transition hover:bg-rojo-600"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Nuevo producto
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/categorias"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-marino/10 bg-white px-5 py-3 text-sm font-extrabold text-marino transition hover:bg-cielo-100"
+          >
+            <Tags className="size-4" aria-hidden="true" />
+            Categorías
+          </Link>
+          <Link
+            href="/admin/productos/nuevo"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-rojo px-5 py-3 text-sm font-extrabold text-white shadow-cta transition hover:bg-rojo-600"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Nuevo producto
+          </Link>
+        </div>
       </div>
 
       <ProductosTabla productos={dtos} />

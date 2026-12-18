@@ -18,13 +18,16 @@ export default async function EditarProductoPage({
   const [producto, categorias] = await Promise.all([
     prisma.producto.findUnique({ where: { id } }),
     prisma.categoriaProducto.findMany({
-      where: { activo: true },
-      orderBy: { orden: "asc" },
-      select: { id: true, nombre: true },
+      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
+      select: { id: true, nombre: true, activo: true },
     }),
   ]);
 
   if (!producto) notFound();
+
+  const categoriasDisponibles = categorias.filter(
+    (categoria) => categoria.activo || categoria.id === producto.categoriaId,
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -41,7 +44,7 @@ export default async function EditarProductoPage({
       </div>
 
       <ProductoForm
-        categorias={categorias}
+        categorias={categoriasDisponibles}
         producto={{
           id: producto.id,
           sku: producto.sku,
