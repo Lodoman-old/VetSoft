@@ -31,16 +31,18 @@ export function LoginForm({
           <img
             src={logoUrl}
             alt={nombre}
-            className="max-h-12 w-auto max-w-40 object-contain"
+            className="max-h-12 w-auto max-w-28 shrink-0 object-contain sm:max-w-40"
           />
         ) : (
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-marino text-white shadow-card">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-marino text-white shadow-card">
             <PawPrint className="size-6" aria-hidden="true" />
           </span>
         )}
-        <div>
-          <p className="text-sm font-extrabold">{nombre}</p>
-          <p className="text-[10px] font-bold tracking-[0.16em] text-marino/55 uppercase">
+        <div className="min-w-0">
+          <p className="text-sm leading-snug font-extrabold break-words">
+            {nombre}
+          </p>
+          <p className="mt-0.5 text-[10px] font-bold tracking-[0.16em] text-marino/55 uppercase">
             Panel administrativo
           </p>
         </div>

@@ -85,14 +85,16 @@ export default async function RecordatoriosPage() {
       </div>
 
       <div className="rounded-2xl border border-cielo-300 bg-cielo-100 px-4 py-3 text-[11px] font-semibold text-marino/70">
-        <p className="flex items-start gap-2">
+        <div className="flex items-start gap-2">
           <BellRing className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          El envío automático de WhatsApp requiere un proveedor. Sin costo extra,
-          el cron notifica al equipo y aquí se abre el mensaje listo para enviar.
-          Configura el cron en{" "}
-          <code className="font-mono">/api/cron/recordatorios</code> con{" "}
-          <code className="font-mono">CRON_SECRET</code>.
-        </p>
+          <p className="min-w-0 break-words">
+            El envío automático de WhatsApp requiere un proveedor. Sin costo
+            extra, el cron notifica al equipo y aquí se abre el mensaje listo
+            para enviar. Configura el cron en{" "}
+            <code className="font-mono break-all">/api/cron/recordatorios</code>{" "}
+            con <code className="font-mono break-all">CRON_SECRET</code>.
+          </p>
+        </div>
       </div>
 
       <section className="space-y-3">

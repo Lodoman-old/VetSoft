@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   BellRing,
@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  Menu,
   MessageCircle,
   Package,
   PawPrint,
@@ -27,6 +28,7 @@ import {
   Users,
   Wallet,
   ScrollText,
+  X,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions/auth";
 import { PushToggle } from "@/components/admin/push-toggle";
@@ -182,6 +184,25 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const items = NAV.filter((item) => item.roles.includes(user.rol));
+  const [menuAbierto, setMenuAbierto] = useState(false);
+
+  useEffect(() => {
+    if (!menuAbierto) return;
+
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function alPresionarTecla(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuAbierto(false);
+    }
+
+    window.addEventListener("keydown", alPresionarTecla);
+
+    return () => {
+      document.body.style.overflow = overflowPrevio;
+      window.removeEventListener("keydown", alPresionarTecla);
+    };
+  }, [menuAbierto]);
 
   const pendientes: {
     label: string;
@@ -291,28 +312,46 @@ export function AdminShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  return (
-    <div className="min-h-dvh bg-arena lg:flex">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-marino text-white lg:flex print:hidden">
-        <div className="flex items-center gap-3 px-5 py-6">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoUrl}
-              alt={brandName}
-              className="max-h-10 w-auto max-w-40 object-contain"
-            />
-          ) : (
-            <span className="flex size-10 items-center justify-center rounded-xl bg-white/10">
-              <PawPrint className="size-5" aria-hidden="true" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold">{brandName}</p>
-            <p className="text-[9px] font-bold tracking-[0.16em] text-cielo/60 uppercase">
-              Panel interno
-            </p>
+  function contenidoSidebar(esMovil: boolean) {
+    const cerrarMenu = () => {
+      if (esMovil) setMenuAbierto(false);
+    };
+
+    return (
+      <>
+        <div className="flex items-start justify-between gap-3 px-5 py-5">
+          <div className="flex min-w-0 items-center gap-3">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt={brandName}
+                className="max-h-10 w-auto max-w-28 shrink-0 object-contain"
+              />
+            ) : (
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                <PawPrint className="size-5" aria-hidden="true" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="text-sm leading-snug font-extrabold break-words">
+                {brandName}
+              </p>
+              <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-cielo/60 uppercase">
+                Panel interno
+              </p>
+            </div>
           </div>
+          {esMovil && (
+            <button
+              type="button"
+              onClick={() => setMenuAbierto(false)}
+              aria-label="Cerrar menú"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15"
+            >
+              <X className="size-4.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
@@ -323,6 +362,7 @@ export function AdminShell({
               <Link
                 key={href}
                 href={href}
+                onClick={cerrarMenu}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${
                   seleccionado
                     ? "bg-white/10 text-white"
@@ -338,7 +378,7 @@ export function AdminShell({
 
         <div className="border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-full bg-rojo text-xs font-extrabold text-white">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rojo text-xs font-extrabold text-white">
               {iniciales}
             </span>
             <div className="min-w-0">
@@ -353,6 +393,7 @@ export function AdminShell({
             <PushToggle />
             <Link
               href="/admin/cuenta"
+              onClick={cerrarMenu}
               className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-bold text-cielo/60 transition hover:bg-white/5 hover:text-white"
             >
               <KeyRound className="size-3.5" aria-hidden="true" />
@@ -360,6 +401,7 @@ export function AdminShell({
             </Link>
             <Link
               href="/"
+              onClick={cerrarMenu}
               className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-bold text-cielo/60 transition hover:bg-white/5 hover:text-white"
             >
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -414,16 +456,51 @@ export function AdminShell({
             </div>
           )}
         </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh bg-arena lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-marino text-white lg:flex print:hidden">
+        {contenidoSidebar(false)}
       </aside>
+
+      {menuAbierto && (
+        <div
+          id="menu-admin"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de navegación"
+          className="fixed inset-0 z-50 flex lg:hidden print:hidden"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMenuAbierto(false)}
+            className="absolute inset-0 bg-marino/50 backdrop-blur-[2px]"
+          />
+          <aside className="relative z-10 flex h-full w-[min(20rem,86vw)] max-w-full flex-col bg-marino text-white shadow-float">
+            {contenidoSidebar(true)}
+          </aside>
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-marino/8 bg-white/95 backdrop-blur print:hidden">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2 lg:hidden">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-marino text-white">
-                <PawPrint className="size-4" aria-hidden="true" />
-              </span>
-              <span className="max-w-40 truncate text-sm font-extrabold">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
+            <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMenuAbierto(true)}
+                aria-label="Abrir menú"
+                aria-expanded={menuAbierto}
+                aria-controls="menu-admin"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-marino/10 bg-white text-marino transition hover:bg-arena"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </button>
+              <span className="min-w-0 text-[13px] leading-tight font-extrabold break-words sm:text-sm">
                 {brandName}
               </span>
             </div>
@@ -437,7 +514,7 @@ export function AdminShell({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/admin/pedidos"
                 aria-label="Pedidos con verificación pendiente"
@@ -451,52 +528,23 @@ export function AdminShell({
                   </span>
                 )}
               </Link>
-              <span className="lg:hidden">
-                <PushToggle compact />
-              </span>
               <Link
                 href="/admin/pos"
-                className="inline-flex items-center gap-1.5 rounded-full bg-rojo px-4 py-2.5 text-xs font-extrabold text-white shadow-cta transition hover:bg-rojo-600"
+                aria-label="Nuevo cobro"
+                title="Nuevo cobro"
+                className="flex size-10 items-center justify-center rounded-full bg-rojo text-white shadow-cta transition hover:bg-rojo-600 lg:hidden"
+              >
+                <ShoppingCart className="size-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/admin/pos"
+                className="hidden items-center gap-1.5 rounded-full bg-rojo px-4 py-2.5 text-xs font-extrabold text-white shadow-cta transition hover:bg-rojo-600 lg:inline-flex"
               >
                 <ShoppingCart className="size-4" aria-hidden="true" />
                 Nuevo cobro
               </Link>
-              <Link
-                href="/admin/cuenta"
-                aria-label="Cambiar mi contraseña"
-                title="Cambiar mi contraseña"
-                className="flex size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena lg:hidden"
-              >
-                <KeyRound className="size-4" aria-hidden="true" />
-              </Link>
-              <form action={logoutAction} className="lg:hidden">
-                <button
-                  type="submit"
-                  aria-label="Cerrar sesión"
-                  className="flex size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                </button>
-              </form>
             </div>
           </div>
-
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
-            {items.map(({ href, label, icon: Icono }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-extrabold transition ${
-                  activo(href)
-                    ? "bg-marino text-white"
-                    : "bg-arena text-marino/60"
-                }`}
-              >
-                <Icono className="size-3.5" aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
-          </nav>
         </header>
 
         {pendientes.length > 0 && (

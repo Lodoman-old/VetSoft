@@ -55,10 +55,10 @@ export default async function GroomersPage() {
           return (
             <article
               key={groomer.id}
-              className="rounded-2xl border border-marino/8 bg-white p-4 shadow-sm sm:p-5"
+              className="min-w-0 rounded-2xl border border-marino/8 bg-white p-4 shadow-sm sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 gap-3">
+                <div className="flex min-w-0 flex-1 gap-3">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-marino text-xs font-extrabold text-white">
                     {iniciales}
                   </span>
@@ -77,7 +77,7 @@ export default async function GroomersPage() {
                         {groomer.activo ? "Activo" : "Inactivo"}
                       </span>
                     </div>
-                    <p className="truncate text-xs font-semibold text-marino/65">
+                    <p className="text-xs font-semibold break-words text-marino/65">
                       @{groomer.username}
                       {groomer.email ? ` · ${groomer.email}` : ""}
                     </p>

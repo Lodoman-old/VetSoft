@@ -81,13 +81,13 @@ export default async function LoginPage() {
       </section>
 
       <section className="flex flex-1 flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-marino/5 px-5 py-4 lg:justify-end">
-          <span className="text-xs font-extrabold text-marino/60 lg:hidden">
+        <div className="flex items-start justify-between gap-3 border-b border-marino/5 px-5 py-4 lg:items-center lg:justify-end">
+          <span className="min-w-0 text-xs leading-snug font-extrabold break-words text-marino/60 lg:hidden">
             {branding.nombreComercial}
           </span>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-marino/65 transition hover:text-rojo-600"
+            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-extrabold text-marino/65 transition hover:text-rojo-600"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Volver al sitio
