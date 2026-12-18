@@ -36,7 +36,7 @@ export function resolverSoporte(
   );
 
   return {
-    nombre: branding.soporteNombre?.trim() || "Soporte",
+    nombre: branding.soporteNombre?.trim() || "Atención al cliente",
     whatsapp: whatsapp || null,
     email: email || null,
     horario: branding.soporteHorario?.trim() || null,

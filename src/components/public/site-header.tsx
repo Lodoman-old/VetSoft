@@ -101,8 +101,12 @@ export function SiteHeader({ branding }: { branding: Branding }) {
               href={soporteHref}
               target={soporte.whatsappUrl ? "_blank" : undefined}
               rel={soporte.whatsappUrl ? "noopener noreferrer" : undefined}
-              aria-label="Soporte"
-              title={soporte.whatsappUrl ? "Soporte por WhatsApp" : "Soporte por correo"}
+              aria-label="Atención al cliente"
+              title={
+                soporte.whatsappUrl
+                  ? "Atención al cliente por WhatsApp"
+                  : "Atención al cliente por correo"
+              }
               className="hidden size-10 items-center justify-center rounded-full border border-marino/10 text-marino/60 transition hover:bg-arena xl:flex"
             >
               <LifeBuoy className="size-4" aria-hidden="true" />
@@ -169,7 +173,7 @@ export function SiteHeader({ branding }: { branding: Branding }) {
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-marino/10 bg-cielo-100 px-4 py-3 text-xs font-extrabold text-marino transition hover:bg-cielo-200"
                   >
                     <LifeBuoy className="size-4" aria-hidden="true" />
-                    Soporte por WhatsApp
+                    Atención al cliente
                   </a>
                 )}
                 {soporte.email && (

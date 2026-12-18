@@ -445,11 +445,10 @@ export default async function Home() {
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-extrabold tracking-[0.16em] text-marino/60 uppercase">
-                  Soporte
+                  Atención al cliente
                 </p>
                 <p className="mt-1 text-xs leading-5 font-bold text-marino/75">
-                  {soporte.nombre}
-                  {soporte.horario ? ` · ${soporte.horario}` : ""}
+                  {soporte.horario ?? "Escríbenos por WhatsApp o correo."}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {soporte.whatsappUrl && (
@@ -457,10 +456,11 @@ export default async function Home() {
                       href={soporte.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label="Atención al cliente por WhatsApp"
                       className="inline-flex items-center gap-1.5 rounded-full bg-rojo px-3.5 py-2 text-[11px] font-extrabold text-white shadow-cta transition hover:bg-rojo-600"
                     >
                       <MessageCircle className="size-3.5" aria-hidden="true" />
-                      Soporte por WhatsApp
+                      Atención al cliente
                     </a>
                   )}
                   {soporte.email && (
@@ -563,7 +563,7 @@ export default async function Home() {
                   className="flex items-center gap-1.5 font-extrabold text-rojo-600 transition hover:text-rojo-700"
                 >
                   <LifeBuoy className="size-3.5" aria-hidden="true" />
-                  Soporte
+                  Atención al cliente
                 </a>
               )}
               <span className="flex items-center gap-1.5">
