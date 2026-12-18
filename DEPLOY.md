@@ -123,11 +123,52 @@ La respuesta debe incluir:
 
 ### Si usas Coolify
 
-- Crea un recurso Docker Compose o una aplicación con el repositorio.
-- Usa el puerto `3004`.
-- Configura el dominio en Coolify.
-- Deja que Coolify maneje Traefik y el certificado SSL.
-- No instales Caddy sobre 80/443.
+Recomendado: una **Application con Dockerfile** y un recurso **PostgreSQL** de Coolify en el mismo proyecto. No uses `docker-compose.prod.yml` para Coolify.
+
+1. Crea un proyecto y un recurso **PostgreSQL**. Copia la URL interna de conexión.
+2. Crea una **Application** desde el repositorio de Git:
+   - Build Pack: `Dockerfile`
+   - Base Directory: `/`
+   - Dockerfile Location: `/Dockerfile`
+   - Ports Exposes: `3004`
+   - Dominio: `https://sistema.tudominio.com`
+3. Configura las variables:
+
+   ```env
+   DATABASE_URL=postgresql://usuario:password@host-interno:5432/vetsoft?schema=public
+   AUTH_SECRET=...
+   CRON_SECRET=...
+   NEXT_PUBLIC_APP_URL=https://sistema.tudominio.com   # build + runtime
+   SEED_DEMO_DATA=false
+   ADMIN_NOMBRE=Administrador
+   ADMIN_USERNAME=admin
+   ADMIN_EMAIL=                                  # opcional
+   ADMIN_PASSWORD=...
+   ```
+
+   - `NEXT_PUBLIC_APP_URL` debe estar disponible **durante el build** y en runtime.
+   - Los secretos pueden ser solo runtime.
+   - `ADMIN_PASSWORD` se necesita para el primer seed; puedes eliminarla después.
+4. Persistent Storage: crea un volumen y móntalo en `/app/public/uploads` (si usas R2 puedes omitirlo, pero es recomendable como respaldo).
+5. Healthcheck: `GET http://localhost:3004/api/health` en el puerto `3004`. La imagen ya incluye `curl`.
+6. Despliega y confirma que el contenedor quede `healthy`.
+7. En la Terminal del contenedor ejecuta una sola vez:
+
+   ```bash
+   npm run db:seed
+   ```
+
+8. Configura las tareas programadas en Coolify:
+   - Recordatorios: `*/15 * * * *` con:
+
+     ```bash
+     node -e "fetch('http://127.0.0.1:3004/api/cron/recordatorios',{headers:{Authorization:'Bearer '+process.env.CRON_SECRET}}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"
+     ```
+
+   - Respaldo de PostgreSQL: activa **Scheduled Backups** del recurso de base de datos.
+   - Respalda también el volumen de uploads si no usas R2.
+
+Coolify maneja Traefik y el certificado SSL. No instales Caddy sobre 80/443.
 
 ### Si usas CloudPanel
 
