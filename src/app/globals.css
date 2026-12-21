@@ -82,6 +82,15 @@ body {
   outline-offset: 2px;
 }
 
+.sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 @media print {
   @page {
     size: 80mm auto;

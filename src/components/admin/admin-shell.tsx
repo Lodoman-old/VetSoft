@@ -326,7 +326,11 @@ export function AdminShell({
 
     return (
       <>
-        <div className="flex items-start justify-between gap-3 px-5 py-5">
+        <div
+          className={`flex items-start justify-between gap-3 px-5 py-5 ${
+            esMovil ? "sticky top-0 z-10 bg-marino" : ""
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -361,7 +365,7 @@ export function AdminShell({
           )}
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+        <nav className="space-y-1 px-3 py-2">
           {items.map(({ href, label, icon: Icono }) => {
             const seleccionado = activo(href);
 
@@ -383,17 +387,27 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
+        <div className="mt-auto shrink-0 border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rojo text-xs font-extrabold text-white">
               {iniciales}
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-extrabold">{user.nombre}</p>
               <p className="text-[10px] font-semibold text-cielo/55">
                 {ROL_LABEL[user.rol]}
               </p>
             </div>
+            <form action={logoutAction} className="shrink-0">
+              <button
+                type="submit"
+                aria-label="Cerrar sesión"
+                title="Cerrar sesión"
+                className="flex size-9 items-center justify-center rounded-xl border border-white/10 text-cielo/65 transition hover:border-rojo/40 hover:bg-rojo hover:text-white"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+              </button>
+            </form>
           </div>
 
           <div className="mt-4 space-y-1">
@@ -414,15 +428,6 @@ export function AdminShell({
               <ExternalLink className="size-3.5" aria-hidden="true" />
               Ver sitio público
             </Link>
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-bold text-cielo/60 transition hover:bg-white/5 hover:text-white"
-              >
-                <LogOut className="size-3.5" aria-hidden="true" />
-                Cerrar sesión
-              </button>
-            </form>
           </div>
 
           {(soporte.whatsappUrl || soporte.email) && (
@@ -469,7 +474,7 @@ export function AdminShell({
 
   return (
     <div className="min-h-dvh bg-arena lg:flex">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-marino text-white lg:flex print:hidden">
+      <aside className="sidebar-scroll fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-y-auto overscroll-contain bg-marino text-white lg:flex print:hidden">
         {contenidoSidebar(false)}
       </aside>
 
@@ -487,7 +492,7 @@ export function AdminShell({
             onClick={() => setMenuAbierto(false)}
             className="absolute inset-0 bg-marino/50 backdrop-blur-[2px]"
           />
-          <aside className="relative z-10 flex h-full w-[min(20rem,86vw)] max-w-full flex-col bg-marino text-white shadow-float">
+          <aside className="sidebar-scroll relative z-10 flex h-full w-[min(20rem,86vw)] max-w-full flex-col overflow-y-auto overscroll-contain bg-marino text-white shadow-float">
             {contenidoSidebar(true)}
           </aside>
         </div>
