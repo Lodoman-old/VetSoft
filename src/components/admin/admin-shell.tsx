@@ -326,34 +326,30 @@ export function AdminShell({
 
     return (
       <>
-        <div
-          className={`flex items-start justify-between gap-3 px-5 py-5 ${
-            esMovil ? "sticky top-0 z-10 bg-marino" : ""
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={brandName}
-                className="max-h-10 w-auto max-w-28 shrink-0 object-contain"
-              />
-            ) : (
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
-                <PawPrint className="size-5" aria-hidden="true" />
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="text-sm leading-snug font-extrabold break-words">
-                {brandName}
-              </p>
-              <p className="mt-0.5 text-[9px] font-bold tracking-[0.16em] text-cielo/60 uppercase">
-                Panel interno
-              </p>
+        {esMovil && (
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-marino px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="max-h-8 w-auto max-w-20 shrink-0 object-contain"
+                />
+              ) : (
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                  <PawPrint className="size-4" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs leading-snug font-extrabold break-words">
+                  {brandName}
+                </p>
+                <p className="mt-0.5 text-[8px] font-bold tracking-[0.16em] text-cielo/60 uppercase">
+                  Panel interno
+                </p>
+              </div>
             </div>
-          </div>
-          {esMovil && (
             <button
               type="button"
               onClick={() => setMenuAbierto(false)}
@@ -362,10 +358,10 @@ export function AdminShell({
             >
               <X className="size-4.5" aria-hidden="true" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
-        <nav className="space-y-1 px-3 py-2">
+        <nav className="space-y-0.5 px-3 py-3">
           {items.map(({ href, label, icon: Icono }) => {
             const seleccionado = activo(href);
 
@@ -374,7 +370,7 @@ export function AdminShell({
                 key={href}
                 href={href}
                 onClick={cerrarMenu}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${
                   seleccionado
                     ? "bg-white/10 text-white"
                     : "text-cielo/65 hover:bg-white/5 hover:text-white"
@@ -517,16 +513,49 @@ export function AdminShell({
               </span>
             </div>
 
-            <div className="hidden lg:block">
-              <p className="text-[10px] font-bold tracking-[0.16em] text-marino/65 uppercase">
-                Sesión activa
-              </p>
-              <p className="text-sm font-extrabold text-marino/75">
-                {user.nombre} · {ROL_LABEL[user.rol]}
-              </p>
+            <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="max-h-9 w-auto max-w-24 shrink-0 object-contain"
+                />
+              ) : (
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-marino text-white">
+                  <PawPrint className="size-4" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm leading-snug font-extrabold break-words text-marino">
+                  {brandName}
+                </p>
+                <p className="text-[9px] font-bold tracking-[0.16em] text-marino/55 uppercase">
+                  Panel interno
+                </p>
+              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <div className="hidden items-center gap-2 lg:flex">
+                <span
+                  title={`${user.nombre} · ${ROL_LABEL[user.rol]}`}
+                  className="max-w-32 truncate text-xs font-extrabold text-marino/70"
+                >
+                  {user.nombre}
+                </span>
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    aria-label="Cerrar sesión"
+                    title="Cerrar sesión"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-marino/10 px-3.5 text-xs font-extrabold text-marino/65 transition hover:border-rojo/20 hover:bg-rojo-50 hover:text-rojo-700"
+                  >
+                    <LogOut className="size-4" aria-hidden="true" />
+                    <span className="hidden xl:inline">Cerrar sesión</span>
+                  </button>
+                </form>
+              </div>
               <Link
                 href="/admin/pedidos"
                 aria-label="Pedidos con verificación pendiente"
