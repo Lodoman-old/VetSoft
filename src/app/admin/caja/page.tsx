@@ -39,6 +39,16 @@ export default async function CajaPage() {
             notasCredito: { select: { metodo: true, monto: true } },
           },
         },
+        gastos: {
+          where: { activo: true, metodoPago: "EFECTIVO" },
+          orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            descripcion: true,
+            fecha: true,
+            monto: true,
+          },
+        },
       },
     }),
     prisma.corteCaja.findMany({
@@ -64,6 +74,16 @@ export default async function CajaPage() {
         fondoInicial: abiertaRaw.fondoInicial.toNumber(),
         notasApertura: abiertaRaw.notasApertura,
         totales: calcularTotalesCaja(abiertaRaw.ventas),
+        gastosEfectivo: abiertaRaw.gastos.reduce(
+          (suma, gasto) => suma + gasto.monto.toNumber(),
+          0,
+        ),
+        gastos: abiertaRaw.gastos.map((gasto) => ({
+          id: gasto.id,
+          descripcion: gasto.descripcion,
+          fecha: gasto.fecha.toISOString(),
+          monto: gasto.monto.toNumber(),
+        })),
         ventas: abiertaRaw.ventas.map((venta) => ({
           id: venta.id,
           folio: venta.folio,
@@ -83,6 +103,7 @@ export default async function CajaPage() {
     fechaCierre: corte.fechaCierre?.toISOString() ?? null,
     fondoInicial: corte.fondoInicial.toNumber(),
     totales: calcularTotalesCaja(corte.ventas),
+    gastosEfectivo: corte.totalGastosEfectivo.toNumber(),
     efectivoContado: corte.efectivoContado?.toNumber() ?? null,
     diferencia: corte.diferencia?.toNumber() ?? null,
     notasCierre: corte.notasCierre,

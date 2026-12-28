@@ -21,6 +21,7 @@ import {
   MessageCircle,
   Package,
   PawPrint,
+  ReceiptText,
   Scissors,
   Settings,
   ShoppingCart,
@@ -78,6 +79,12 @@ const NAV: NavItem[] = [
     href: "/admin/caja",
     label: "Caja",
     icon: Wallet,
+    roles: ["ADMIN", "CASHIER"],
+  },
+  {
+    href: "/admin/gastos",
+    label: "Gastos",
+    icon: ReceiptText,
     roles: ["ADMIN", "CASHIER"],
   },
   {

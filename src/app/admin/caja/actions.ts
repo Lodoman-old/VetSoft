@@ -104,6 +104,10 @@ export async function cerrarCaja(
           notasCredito: { select: { metodo: true, monto: true } },
         },
       },
+      gastos: {
+        where: { activo: true, metodoPago: "EFECTIVO" },
+        select: { monto: true },
+      },
     },
   });
 
@@ -117,8 +121,13 @@ export async function cerrarCaja(
   const totalTransferencia = totales.transferencia;
   const totalPaquetes = totales.paquetes;
   const totalVentas = totales.total;
+  const totalGastosEfectivo = corte.gastos.reduce(
+    (suma, gasto) => suma + gasto.monto.toNumber(),
+    0,
+  );
 
-  const esperado = corte.fondoInicial.toNumber() + totalEfectivo;
+  const esperado =
+    corte.fondoInicial.toNumber() + totalEfectivo - totalGastosEfectivo;
   const diferencia = parsed.data.efectivoContado - esperado;
 
   await prisma.corteCaja.update({
@@ -131,6 +140,7 @@ export async function cerrarCaja(
       totalTransferencia,
       totalPaquetes,
       totalVentas,
+      totalGastosEfectivo,
       efectivoContado: parsed.data.efectivoContado,
       diferencia,
       notasCierre: parsed.data.notas ?? null,
@@ -145,6 +155,7 @@ export async function cerrarCaja(
     detalle: {
       totalVentas,
       totalEfectivo,
+      totalGastosEfectivo,
       efectivoContado: parsed.data.efectivoContado,
       diferencia,
     },

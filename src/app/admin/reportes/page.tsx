@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarClock,
   Package,
+  ReceiptText,
   Scissors,
   TrendingUp,
   Users,
@@ -17,6 +18,11 @@ import {
   restarDias,
 } from "@/lib/datetime";
 import { formatCurrency, formatDateShort } from "@/lib/format";
+import {
+  fechaUTCGasto,
+  formatearFechaGasto,
+  METODO_GASTO_LABEL,
+} from "@/lib/gastos";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Reportes" };
@@ -48,7 +54,8 @@ export default async function ReportesPage({
   const ahora = new Date();
   const hace45 = restarDias(ahora, 45);
 
-  const [ventas, productos, mascotas, citasCobradas] = await Promise.all([
+  const [ventas, productos, mascotas, citasCobradas, gastos] =
+    await Promise.all([
     prisma.venta.findMany({
       where: {
         fechaVenta: { gte: inicio, lt: fin },
@@ -98,6 +105,17 @@ export default async function ReportesPage({
         },
       },
     }),
+    prisma.gasto.findMany({
+      where: {
+        activo: true,
+        fecha: {
+          gte: fechaUTCGasto(desde),
+          lte: fechaUTCGasto(hasta),
+        },
+      },
+      orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
+      include: { usuario: { select: { nombre: true } } },
+    }),
   ]);
 
   const stockBajo = productos.filter(
@@ -144,6 +162,11 @@ export default async function ReportesPage({
 
   const totalLineas = ingresosServicios + ingresosProductos;
   const utilidad = totalCobrado - costo;
+  const totalGastos = gastos.reduce(
+    (suma, gasto) => suma + gasto.monto.toNumber(),
+    0,
+  );
+  const utilidadNeta = utilidad - totalGastos;
   const ticketPromedio = ventas.length > 0 ? totalCobrado / ventas.length : 0;
   const porcentajeServicios =
     totalLineas > 0 ? (ingresosServicios / totalLineas) * 100 : 0;
@@ -214,9 +237,16 @@ export default async function ReportesPage({
       fondo: "bg-crema text-[#a8541a]",
     },
     {
-      label: "Utilidad estimada",
-      value: formatCurrency(utilidad),
-      detalle: `Costo: ${formatCurrency(costo)}`,
+      label: "Gastos del periodo",
+      value: formatCurrency(totalGastos),
+      detalle: `${gastos.length} ${gastos.length === 1 ? "gasto" : "gastos"}`,
+      icono: ReceiptText,
+      fondo: "bg-rojo-50 text-rojo-700",
+    },
+    {
+      label: "Utilidad neta",
+      value: formatCurrency(utilidadNeta),
+      detalle: `Bruta: ${formatCurrency(utilidad)} · Costo: ${formatCurrency(costo)}`,
       icono: BarChart3,
       fondo: "bg-marino text-white",
     },
@@ -276,7 +306,7 @@ export default async function ReportesPage({
         </form>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map(({ label, value, detalle, icono: Icono, fondo }) => (
           <div
             key={label}
@@ -324,7 +354,7 @@ export default async function ReportesPage({
             <span>Productos {porcentajeProductos.toFixed(0)}%</span>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl bg-arena p-3">
               <p className="text-[9px] font-extrabold tracking-[0.1em] text-marino/65 uppercase">
                 Ticket promedio
@@ -347,6 +377,14 @@ export default async function ReportesPage({
               </p>
               <p className="mt-1 text-sm font-extrabold">
                 {formatCurrency(costo)}
+              </p>
+            </div>
+            <div className="rounded-xl bg-arena p-3">
+              <p className="text-[9px] font-extrabold tracking-[0.1em] text-marino/65 uppercase">
+                Gastos del periodo
+              </p>
+              <p className="mt-1 text-sm font-extrabold text-rojo-700">
+                {formatCurrency(totalGastos)}
               </p>
             </div>
           </div>
@@ -471,6 +509,65 @@ export default async function ReportesPage({
           )}
         </section>
       </div>
+
+      <section className="rounded-2xl border border-marino/8 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold">Gastos del periodo</h2>
+            <p className="text-[10px] font-semibold text-marino/65">
+              {gastos.length === 0
+                ? "Sin gastos registrados"
+                : `${gastos.length} ${gastos.length === 1 ? "gasto" : "gastos"} · ${formatCurrency(totalGastos)}`}
+            </p>
+          </div>
+          <Link
+            href={`/admin/gastos?desde=${desde}&hasta=${hasta}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-marino/10 px-3 py-1.5 text-[10px] font-extrabold text-marino/65 transition hover:bg-cielo-100"
+          >
+            Ver gastos
+          </Link>
+        </div>
+
+        {gastos.length === 0 ? (
+          <p className="mt-3 rounded-xl bg-arena px-3 py-4 text-xs font-semibold text-marino/65">
+            No hay gastos registrados en este periodo.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-marino/5">
+            {gastos.slice(0, 12).map((gasto) => (
+              <li
+                key={gasto.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold break-words">
+                    {gasto.descripcion}
+                  </p>
+                  <p className="text-[10px] font-semibold text-marino/55">
+                    {formatearFechaGasto(gasto.fecha)} ·{" "}
+                    {METODO_GASTO_LABEL[gasto.metodoPago]} · Registró{" "}
+                    {gasto.usuario.nombre}
+                  </p>
+                </div>
+                <p className="shrink-0 text-xs font-extrabold text-rojo-700">
+                  -{formatCurrency(gasto.monto.toNumber())}
+                </p>
+              </li>
+            ))}
+            {gastos.length > 12 && (
+              <li className="pt-2.5 text-[10px] font-semibold text-marino/55">
+                Y {gastos.length - 12} gastos más en el periodo.{" "}
+                <Link
+                  href={`/admin/gastos?desde=${desde}&hasta=${hasta}`}
+                  className="font-extrabold text-rojo-600 hover:underline"
+                >
+                  Ver todos
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </section>
 
       <section className="rounded-2xl border border-marino/8 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">

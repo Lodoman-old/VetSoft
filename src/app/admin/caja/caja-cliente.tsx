@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
   AlertCircle,
@@ -32,12 +33,21 @@ type VentaCaja = {
   cliente: string | null;
 };
 
+type GastoCaja = {
+  id: string;
+  descripcion: string;
+  fecha: string;
+  monto: number;
+};
+
 type CorteAbierto = {
   id: string;
   fechaApertura: string;
   fondoInicial: number;
   notasApertura: string | null;
   totales: Totales;
+  gastosEfectivo: number;
+  gastos: GastoCaja[];
   ventas: VentaCaja[];
 };
 
@@ -47,10 +57,20 @@ type CorteHistorial = {
   fechaCierre: string | null;
   fondoInicial: number;
   totales: Totales;
+  gastosEfectivo: number;
   efectivoContado: number | null;
   diferencia: number | null;
   notasCierre: string | null;
 };
+
+function fechaGasto(fecha: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(fecha));
+}
 
 const inputClass =
   "w-full rounded-xl border border-marino/10 bg-white px-3 py-2.5 text-sm font-semibold text-marino outline-none transition placeholder:text-marino/40 focus:border-rojo focus:ring-2 focus:ring-rojo/15";
@@ -73,7 +93,7 @@ export function CajaCliente({
   const [contado, setContado] = useState("");
 
   const esperado = abierta
-    ? abierta.fondoInicial + abierta.totales.efectivo
+    ? abierta.fondoInicial + abierta.totales.efectivo - abierta.gastosEfectivo
     : 0;
   const diferencia = contado ? Number(contado) - esperado : null;
 
@@ -168,23 +188,33 @@ export function CajaCliente({
             </div>
           </section>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {[
-              { label: "Efectivo", value: abierta.totales.efectivo, icono: Banknote },
-              { label: "Tarjeta", value: abierta.totales.tarjeta, icono: CreditCard },
-              { label: "Transferencia", value: abierta.totales.transferencia, icono: Landmark },
-              { label: "Paquetes", value: abierta.totales.paquetes, icono: PackageCheck },
-              { label: "Total vendido", value: abierta.totales.total, icono: ReceiptText },
-            ].map(({ label, value, icono: Icono }) => (
+              { label: "Efectivo", value: abierta.totales.efectivo, icono: Banknote, negativo: false },
+              { label: "Tarjeta", value: abierta.totales.tarjeta, icono: CreditCard, negativo: false },
+              { label: "Transferencia", value: abierta.totales.transferencia, icono: Landmark, negativo: false },
+              { label: "Paquetes", value: abierta.totales.paquetes, icono: PackageCheck, negativo: false },
+              { label: "Gastos en efectivo", value: abierta.gastosEfectivo, icono: ReceiptText, negativo: true },
+              { label: "Total vendido", value: abierta.totales.total, icono: ReceiptText, negativo: false },
+            ].map(({ label, value, icono: Icono, negativo }) => (
               <div
                 key={label}
                 className="rounded-2xl border border-marino/8 bg-white p-4 shadow-sm"
               >
-                <Icono className="size-4 text-marino/45" aria-hidden="true" />
+                <Icono
+                  className={`size-4 ${negativo ? "text-rojo-600" : "text-marino/45"}`}
+                  aria-hidden="true"
+                />
                 <p className="mt-2 text-[10px] font-extrabold tracking-[0.1em] text-marino/55 uppercase">
                   {label}
                 </p>
-                <p className="mt-1 text-lg font-extrabold">${value.toFixed(2)}</p>
+                <p
+                  className={`mt-1 text-lg font-extrabold ${
+                    negativo ? "text-rojo-700" : ""
+                  }`}
+                >
+                  {negativo && value > 0 ? "-" : ""}${value.toFixed(2)}
+                </p>
               </div>
             ))}
           </div>
@@ -227,6 +257,46 @@ export function CajaCliente({
             )}
           </section>
 
+          <section className="rounded-2xl border border-marino/8 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold">
+                Gastos en efectivo del turno
+              </h2>
+              <Link
+                href="/admin/gastos"
+                className="text-[10px] font-extrabold text-rojo-600 hover:underline"
+              >
+                Ver gastos
+              </Link>
+            </div>
+            {abierta.gastos.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-arena px-3 py-3 text-xs font-semibold text-marino/60">
+                No hay gastos en efectivo ligados a esta caja.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-marino/5">
+                {abierta.gastos.map((gasto) => (
+                  <li
+                    key={gasto.id}
+                    className="flex items-start justify-between gap-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold break-words">
+                        {gasto.descripcion}
+                      </p>
+                      <p className="text-[10px] font-semibold text-marino/50">
+                        {fechaGasto(gasto.fecha)}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-xs font-extrabold text-rojo-700">
+                      -${gasto.monto.toFixed(2)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <form
             action={cerrarAction}
             className="rounded-2xl border border-marino/8 bg-white p-5 shadow-sm"
@@ -240,7 +310,7 @@ export function CajaCliente({
               <strong>
                 ${esperado.toFixed(2)}
               </strong>{" "}
-              (fondo + efectivo).
+              (fondo + efectivo − gastos en efectivo).
             </p>
 
             {cerrarState.error && (
@@ -342,7 +412,8 @@ export function CajaCliente({
                     </p>
                     <p className="text-[10px] font-semibold text-marino/55">
                       Fondo ${corte.fondoInicial.toFixed(2)} · Efectivo $
-                      {corte.totales.efectivo.toFixed(2)} · Total $
+                      {corte.totales.efectivo.toFixed(2)} · Gastos $
+                      {corte.gastosEfectivo.toFixed(2)} · Total $
                       {corte.totales.total.toFixed(2)}
                     </p>
                   </div>
